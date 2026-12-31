@@ -15,7 +15,7 @@ function subscribe(callback) {
 }
 
 const getSnapshot = () => document.documentElement.classList.contains("dark");
-const getServerSnapshot = () => false; // server doim "light" deb hisoblaydi
+const getServerSnapshot = () => true;
 
 export function ThemeProvider({ children }) {
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

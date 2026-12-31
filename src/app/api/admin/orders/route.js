@@ -1,62 +1,32 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { isAdmin } from "@/lib/adminAuth";
+import { currentUser } from "@/lib/adminAuth";
+import { failure, json, readBody, rowId, serverError } from "@/lib/api";
+import { orderStatuses } from "@/lib/orders";
+import { database } from "@/lib/supabase";
 
-export const dynamic = "force-dynamic";
-
-function getClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { persistSession: false } },
-  );
-}
-
-const unauthorized = () =>
-  NextResponse.json({ success: false, error: "Ruxsat yo'q" }, { status: 401 });
-
-export async function GET(request) {
-  if (!isAdmin(request)) return unauthorized();
+export async function GET() {
   try {
-    const { data: orders, error } = await getClient()
-      .from("orders")
-      .select("*")
+    if (!(await currentUser())?.isAdmin) return failure("Ruxsat yo‘q.", 401);
+    const { data: orders, error } = await database().from("orders")
+      .select("id, tracking_code, name, phone, email, telegram, comment, tier, tech, discount, status, created_at")
       .order("created_at", { ascending: false });
-
     if (error) throw error;
-    return NextResponse.json({ success: true, orders });
-  } catch (err) {
-    return NextResponse.json(
-      { success: false, error: err.message },
-      { status: 500 },
-    );
+    return json({ success: true, orders });
+  } catch (error) {
+    return serverError("admin orders", error);
   }
 }
 
 export async function PATCH(request) {
-  if (!isAdmin(request)) return unauthorized();
   try {
-    const { id, status } = await request.json();
-    const allowed = ["pending", "approved", "completed", "rejected"];
-    if (!allowed.includes(status)) {
-      return NextResponse.json(
-        { success: false, error: "Noto'g'ri status" },
-        { status: 400 },
-      );
-    }
-
-    const { data, error } = await getClient()
-      .from("orders")
-      .update({ status })
-      .eq("id", id)
-      .select();
-
+    if (!(await currentUser())?.isAdmin) return failure("Ruxsat yo‘q.", 401);
+    const body = await readBody(request);
+    if (!body || !rowId(body.id) || !orderStatuses.includes(body.status)) return failure("Buyurtma yoki holat yaroqsiz.");
+    const { data, error } = await database().from("orders")
+      .update({ status: body.status }).eq("id", body.id).select("id, status").maybeSingle();
     if (error) throw error;
-    return NextResponse.json({ success: true, data });
-  } catch (err) {
-    return NextResponse.json(
-      { success: false, error: err.message },
-      { status: 500 },
-    );
+    if (!data) return failure("Buyurtma topilmadi.", 404);
+    return json({ success: true, data });
+  } catch (error) {
+    return serverError("admin order status", error);
   }
 }

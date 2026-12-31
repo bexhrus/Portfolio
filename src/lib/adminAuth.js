@@ -1,22 +1,28 @@
-import { createHash } from "crypto";
+import { authClient } from "./supabase";
 
-export const COOKIE_NAME = "admin_session";
-
-function hash(value) {
-  return createHash("sha256").update(value).digest("hex");
+export function adminEmail(email) {
+  const allowed = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return Boolean(email && allowed.includes(email.toLowerCase()));
 }
 
-export function sessionToken() {
-  return hash("admin-session:" + (process.env.ADMIN_PASSWORD || ""));
+export function publicUser(user) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    name: typeof user.user_metadata?.name === "string" ? user.user_metadata.name.trim().slice(0, 121) : "",
+    phone: user.phone ? `+${user.phone.replace(/^\+/, "")}` : null,
+    email: user.email || null,
+    isAdmin: Boolean(user.email_confirmed_at && adminEmail(user.email)),
+  };
 }
 
-export function passwordMatches(input) {
-  const real = process.env.ADMIN_PASSWORD;
-  if (!real || typeof input !== "string") return false;
-  return hash(input) === hash(real);
-}
-
-export function isAdmin(request) {
-  if (!process.env.ADMIN_PASSWORD) return false;
-  return request.cookies.get(COOKIE_NAME)?.value === sessionToken();
+export async function currentUser() {
+  const client = await authClient();
+  if (!client) return null;
+  const { data, error } = await client.auth.getUser();
+  if (error && (error.status >= 500 || error.name === "AuthRetryableFetchError")) throw error;
+  return publicUser(data?.user);
 }

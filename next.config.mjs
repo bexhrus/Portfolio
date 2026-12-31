@@ -1,9 +1,20 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // React Compiler: komponentlarni avtomatik optimallashtiradi (Vite'dagi bilan bir xil)
   reactCompiler: true,
-  // Javob sarlavhasidan "X-Powered-By: Next.js" ni olib tashlaydi
   poweredByHeader: false,
+  images: {
+    deviceSizes: [480, 540, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+  },
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    }];
+  },
 };
 
 export default nextConfig;

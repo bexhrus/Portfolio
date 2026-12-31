@@ -13,7 +13,11 @@ export function useInView(threshold = 0.1) {
     if (!el) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => setIsVisible(entry.isIntersecting),
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setIsVisible(true);
+        observer.disconnect();
+      },
       { threshold },
     );
     observer.observe(el);

@@ -1,23 +1,13 @@
 "use client";
 
-import { useState, useContext, useEffect } from "react";
-import { useInView } from "@/hooks/useInView";
-import { LanguageContext } from "@/components/i18n/LanguageContext";
-import { createClient } from "@supabase/supabase-js";
-import {
-  LuCheck,
-  LuSparkles,
-  LuSend,
-  LuInfo,
-  LuExternalLink,
-  LuCopy,
-} from "react-icons/lu";
-
-// Supabase ulanishi to'g'ridan-to'g'ri Clientda
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-);
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { LuArrowDownRight, LuArrowRight, LuCheck, LuCircleCheck, LuCopy, LuExternalLink, LuInfo, LuSend, LuStar } from "react-icons/lu";
+import { api } from "@/components/order-ui/api";
+import { useOrderCopy } from "@/components/order-ui/copy";
+import { Field, Notice } from "@/components/order-ui/Fields";
+import ui from "@/components/order-ui/ui.module.css";
+import styles from "./services.module.css";
 
 const TIERS_DATA = [
   {
@@ -96,516 +86,267 @@ const TIERS_DATA = [
   },
 ];
 
-function generateTrackingCode() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return code;
-}
+const loginUrl = `/login?next=${encodeURIComponent("/#order")}`;
+const recentTrackingKey = "my_order_tracking_code";
 
 export default function Services() {
-  const { t } = useContext(LanguageContext);
-  const [sectionRef, isVisible] = useInView();
-  const [selectedTier, setSelectedTier] = useState(TIERS_DATA[1]);
+  const { c, t } = useOrderCopy();
+  const [tier, setTier] = useState(TIERS_DATA[1]);
   const [completedTasks, setCompletedTasks] = useState([]);
-
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    telegram: "",
-    comment: "",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState(null);
-  const [trackingCode, setTrackingCode] = useState(null);
+  const [phase, setPhase] = useState("start");
+  const [account, setAccount] = useState(null);
+  const [reviewCandidate, setReviewCandidate] = useState(null);
+  const [rating, setRating] = useState(0);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewSent, setReviewSent] = useState(false);
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [orderSaving, setOrderSaving] = useState(false);
+  const [orderError, setOrderError] = useState("");
+  const [tracking, setTracking] = useState("");
   const [copied, setCopied] = useState(false);
+  const reviewCheck = useRef(null);
+  const reviewAttempt = useRef(0);
+  const phaseHeading = useRef(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const savedCode = window.localStorage.getItem("my_order_tracking_code");
-        if (savedCode) {
-          setTrackingCode(savedCode);
-        }
-      } catch {}
-    }, 0);
-    return () => clearTimeout(timer);
+    const frame = requestAnimationFrame(() => {
+      try { setTracking(localStorage.getItem(recentTrackingKey) || ""); } catch {}
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      reviewCheck.current?.abort();
+      reviewCheck.current = null;
+    };
   }, []);
 
-  const toggleTask = (taskId) => {
-    setCompletedTasks((prev) =>
-      prev.includes(taskId)
-        ? prev.filter((id) => id !== taskId)
-        : [...prev, taskId],
-    );
-  };
+  useEffect(() => {
+    if (phase !== "start") phaseHeading.current?.focus({ preventScroll: true });
+  }, [phase]);
 
-  const handleSelectTier = (tier) => {
-    setSelectedTier(tier);
+  const allTasks = completedTasks.length === tier.tasks.length;
+  const dollarDiscount = tier.tasks.filter(({ id }) => completedTasks.includes(id)).reduce((sum, task) => sum + task.discount, 0);
+  const discount = allTasks ? "50% MAX" : dollarDiscount ? `-${dollarDiscount.toFixed(2)}$` : "0$";
+
+  function selectTier(next) {
+    if (next.id === tier.id) return;
+    setTier(next);
     setCompletedTasks([]);
-  };
+  }
 
-  const isAllTasksCompleted =
-    completedTasks.length === selectedTier.tasks.length;
-  const standardDiscount = selectedTier.tasks
-    .filter((task) => completedTasks.includes(task.id))
-    .reduce((sum, item) => sum + item.discount, 0);
+  function toggleTask(id) {
+    setCompletedTasks((current) => current.includes(id) ? current.filter((taskId) => taskId !== id) : [...current, id]);
+  }
 
-  const discountAmount = isAllTasksCompleted
-    ? "50% MAX"
-    : standardDiscount > 0
-      ? `-${standardDiscount.toFixed(2)}$`
-      : "0$";
+  function continueToForm() {
+    const activeCheck = reviewCheck.current;
+    reviewCheck.current = null;
+    activeCheck?.abort();
+    setPhase("form");
+  }
 
-  // Buyurtmani to'g'ridan-to'g'ri Supabase'ga yozish
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setSubmitStatus(null);
+  async function startOrder() {
+    if (reviewCheck.current) return;
+    reviewAttempt.current += 1;
+    setOrderError("");
+    setReviewError("");
+    setReviewSent(false);
+    setRating(0);
+    setReviewCandidate(null);
+    setPhase("looking");
+    const controller = new AbortController();
+    reviewCheck.current = controller;
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const [history, identity] = await Promise.allSettled([
+      api("orders", { signal: controller.signal }),
+      api("auth", { signal: controller.signal }),
+    ]);
+    clearTimeout(timer);
+    if (reviewCheck.current !== controller) return;
+    reviewCheck.current = null;
+    if (identity.status === "fulfilled") setAccount(identity.value.user);
+    const candidate = history.status === "fulfilled" ? history.value.reviewCandidate : null;
+    setReviewCandidate(candidate);
+    setPhase(candidate ? "review" : "form");
+  }
 
+  async function submitReview(event) {
+    event.preventDefault();
+    if (reviewSaving || !reviewCandidate || !rating) return;
+    const comment = new FormData(event.currentTarget).get("comment");
+    const attempt = reviewAttempt.current;
+    setReviewSaving(true);
+    setReviewError("");
     try {
-      // 1. Anti-spam tekshiruvi
-      const { data: existingOrder } = await supabase
-        .from("orders")
-        .select("id, status")
-        .or(
-          `email.eq.${formData.email.trim()},phone.eq.${formData.phone.trim()}`,
-        )
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (
-        existingOrder &&
-        existingOrder.status !== "completed" &&
-        existingOrder.status !== "rejected"
-      ) {
-        setSubmitStatus({
-          ok: false,
-          msg: "Siz allaqachon buyurtma bergansiz! Buyurtmangiz holati hal bo'lishini kuting.",
-        });
-        setIsSubmitting(false);
-        return;
+      await api("reviews", { method: "POST", body: { orderId: reviewCandidate.id, rating, comment } });
+      if (reviewAttempt.current === attempt) {
+        setReviewSent(true);
+        setPhase((current) => current === "review" ? "form" : current);
       }
-
-      // 2. 6 xonali kod yaratish
-      const newCode = generateTrackingCode();
-
-      // 3. Bazaga kiritish
-      const { error: insertError } = await supabase.from("orders").insert([
-        {
-          tracking_code: newCode,
-          name: formData.name.trim(),
-          phone: formData.phone.trim(),
-          email: formData.email.trim(),
-          telegram: formData.telegram.trim() || "",
-          comment: formData.comment.trim() || "",
-          tier: t(selectedTier.nameKey),
-          tech: selectedTier.tech,
-          discount: discountAmount,
-          status: "pending",
-        },
-      ]);
-
-      if (insertError) {
-        throw new Error(insertError.message);
-      }
-
-      // Muvaffaqiyatli saqlanganda
-      setTrackingCode(newCode);
-      try {
-        localStorage.setItem("my_order_tracking_code", newCode);
-      } catch {}
-
-      setSubmitStatus({
-        ok: true,
-        msg: "Buyurtmangiz muvaffaqiyatli qabul qilindi!",
-      });
-      setFormData({
-        name: "",
-        phone: "",
-        email: "",
-        telegram: "",
-        comment: "",
-      });
-      setCompletedTasks([]);
-    } catch (err) {
-      setSubmitStatus({
-        ok: false,
-        msg: "Xatolik: " + (err?.message || "Ulanishda muammo yuz berdi"),
-      });
+      window.dispatchEvent(new Event("portfolio:reviews-changed"));
+    } catch (error) {
+      if (reviewAttempt.current === attempt) setReviewError(error.message || "error");
     } finally {
-      setIsSubmitting(false);
+      setReviewSaving(false);
     }
-  };
+  }
 
-  const copyCode = () => {
-    if (trackingCode) {
-      navigator.clipboard.writeText(trackingCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  async function submitOrder(event) {
+    event.preventDefault();
+    if (orderSaving) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setOrderSaving(true);
+    setOrderError("");
+    try {
+      const result = await api("orders", { method: "POST", body: { ...fields, tier: t(tier.nameKey), tech: tier.tech, discount } });
+      setTracking(result.tracking_code);
+      setCopied(false);
+      setCompletedTasks([]);
+      try { localStorage.setItem(recentTrackingKey, result.tracking_code); } catch {}
+      setPhase("success");
+    } catch (error) {
+      setOrderError(error.message || "error");
+    } finally {
+      setOrderSaving(false);
     }
-  };
+  }
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(tracking);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   return (
-    <section ref={sectionRef} className="w-full py-12 px-4 md:px-8 select-none">
-      <div className="mx-auto max-w-6xl">
-        {/* Sarlavha */}
-        <div
-          className={`mb-12 text-center transition-all duration-700 ease-out transform ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-          }`}
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold uppercase tracking-wider">
-            <LuSparkles /> {t("services_badge")}
-          </div>
-          <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 dark:text-white mb-3 tracking-tight">
-            {t("services_title")}
-          </h2>
-          <p className="max-w-2xl mx-auto text-sm md:text-base text-gray-600 dark:text-gray-400">
-            {t("services_subtitle")}
-          </p>
-        </div>
+    <div className="wrap">
+      <header className={styles.heading}>
+        <p className="eyebrow">{t("services_badge")}</p>
+        <h2 className="section-heading">{t("services_title")}</h2>
+        <p>{t("services_subtitle")}</p>
+      </header>
 
-        {/* 3 ta Tarif Kartasi */}
-        <div
-          className={`grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 transition-all duration-700 ease-out transform ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-          }`}
-        >
-          {TIERS_DATA.map((tier) => {
-            const isSelected = selectedTier.id === tier.id;
-            return (
-              <div
-                key={tier.id}
-                onClick={() => handleSelectTier(tier)}
-                className={`relative flex flex-col justify-between p-6 rounded-3xl cursor-pointer border backdrop-blur-md transform-gpu transition-all duration-200 ease-out ${
-                  isSelected
-                    ? "border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 shadow-lg shadow-amber-500/15 -translate-y-2 ring-2 ring-amber-500"
-                    : "border-gray-200 dark:border-white/10 bg-white/60 dark:bg-[#18181b]/60 hover:border-amber-500/50 hover:-translate-y-1 hover:shadow-md"
-                } active:scale-[0.98]`}
-              >
-                {tier.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
-                    {t("popular_badge")}
-                  </span>
-                )}
+      <div className={styles.tiers}>
+        {TIERS_DATA.map((option) => {
+          const selected = tier.id === option.id;
+          return (
+            <button key={option.id} type="button" className={`${styles.tier} surface`} aria-pressed={selected} onClick={() => selectTier(option)}>
+              <span className={styles.tierMeta}>
+                {t(option.popular ? "popular_badge" : option.badgeKey)}
+                {selected ? <LuCheck aria-hidden /> : <LuArrowDownRight aria-hidden />}
+              </span>
+              <span className={styles.tierName}>{t(option.nameKey)}</span>
+              <span className={styles.tierTech}>{option.tech}</span>
+              <span className={styles.price}>{option.priceRange} <small>{t("per_project")}</small></span>
+              <span className={styles.tierAction}>{t(selected ? "tier_selected" : "tier_select")}</span>
+            </button>
+          );
+        })}
+      </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300">
-                      {t(tier.badgeKey)}
-                    </span>
-                    <div
-                      className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors duration-150 ${
-                        isSelected
-                          ? "bg-amber-500 border-amber-500 text-white"
-                          : "border-gray-300 dark:border-zinc-700"
-                      }`}
-                    >
-                      {isSelected && <LuCheck size={12} className="stroke-3" />}
-                    </div>
-                  </div>
-
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-1">
-                    {t(tier.nameKey)}
-                  </h3>
-                  <p className="text-xs font-mono text-gray-500 dark:text-gray-400 mb-5">
-                    {tier.tech}
-                  </p>
-
-                  <div className="mb-6">
-                    <span className="text-3xl font-extrabold text-gray-900 dark:text-white">
-                      {tier.priceRange}
-                    </span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">
-                      {t("per_project")}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className={`w-full py-2.5 rounded-xl font-bold text-sm transition-colors duration-150 ${
-                    isSelected
-                      ? "bg-amber-500 text-white shadow-md shadow-amber-500/25 hover:bg-amber-600"
-                      : "bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-amber-500/10 hover:text-amber-500"
-                  }`}
-                >
-                  {isSelected ? t("tier_selected") : t("tier_select")}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Shartlar & Chegirma Kalkulyatori */}
-        <div
-          className={`p-6 md:p-8 rounded-3xl bg-white/60 dark:bg-[#18181b]/60 backdrop-blur-md border border-gray-200 dark:border-white/10 mb-8 shadow-xs transition-all duration-700 ease-out transform ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-          }`}
-        >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-200 dark:border-white/10">
-            <div>
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <LuSparkles className="text-amber-500" />
-                {t("task_section_title")}
-              </h3>
-              <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 mt-1">
-                {t("task_selected_tier")}:{" "}
-                <span className="font-bold text-amber-500">
-                  {t(selectedTier.nameKey)}
-                </span>
-                . {t("task_desc")}
-              </p>
-            </div>
-
-            <div className="bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 px-4 py-2.5 rounded-2xl flex items-center gap-3">
-              <div>
-                <div className="text-[11px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold">
-                  {t("your_discount")}
-                </div>
-                <div className="text-lg font-black text-amber-600 dark:text-amber-400">
-                  {discountAmount}
-                </div>
-              </div>
-              {isAllTasksCompleted && (
-                <span className="text-xs bg-amber-500 text-white font-bold px-2 py-0.5 rounded-full animate-bounce">
-                  {t("max_bonus")}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-            {selectedTier.tasks.map((task, index) => {
-              const isChecked = completedTasks.includes(task.id);
-              return (
-                <div
-                  key={task.id}
-                  onClick={() => toggleTask(task.id)}
-                  className={`p-4 rounded-2xl border cursor-pointer transform-gpu transition-all duration-150 ease-out flex flex-col justify-between ${
-                    isChecked
-                      ? "border-green-500 bg-green-500/10 dark:bg-green-500/15 shadow-sm"
-                      : "border-gray-200 dark:border-white/5 bg-gray-50/50 dark:bg-zinc-900/50 hover:border-amber-500/40 hover:-translate-y-0.5"
-                  } active:scale-[0.98]`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className="text-xs font-bold text-gray-400">
-                      0{index + 1}
-                      {t("condition_label")}
-                    </span>
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                      -{task.discount}$
-                    </span>
-                  </div>
-
-                  <p className="text-sm font-medium text-gray-800 dark:text-zinc-200 mb-3">
-                    {t(task.textKey)}
-                  </p>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-white/5">
-                    {task.link ? (
-                      <a
-                        href={task.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-xs text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 font-semibold"
-                      >
-                        {t("link_text")} <LuExternalLink size={11} />
-                      </a>
-                    ) : (
-                      <span className="text-xs text-gray-400 font-medium">
-                        {t("screenshot_text")}
-                      </span>
-                    )}
-
-                    <div
-                      className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors duration-150 ${
-                        isChecked
-                          ? "bg-green-500 border-green-500 text-white"
-                          : "border-gray-300 dark:border-zinc-700"
-                      }`}
-                    >
-                      {isChecked && <LuCheck size={12} className="stroke-3" />}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-6 flex items-start gap-3 p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-xs">
-            <LuInfo size={18} className="shrink-0 mt-0.5" />
-            <div className="leading-relaxed">{t("pricing_notice")}</div>
-          </div>
-        </div>
-
-        {/* BUYURTMA FORMASI */}
-        <div
-          className={`p-6 md:p-8 rounded-3xl bg-white/60 dark:bg-[#18181b]/60 backdrop-blur-md border border-gray-200 dark:border-white/10 shadow-xs transition-all duration-700 ease-out transform ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-          }`}
-        >
-          <div className="text-center mb-6">
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
-              {t("form_title")}
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {t("form_subtitle")}
-            </p>
-          </div>
-
-          {trackingCode ? (
-            <div className="p-6 md:p-8 rounded-3xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/30 text-center space-y-4">
-              <div className="text-amber-600 dark:text-amber-400 font-extrabold text-lg">
-                🎉 Rahmat! Buyurtmangiz qabul qilingan.
-              </div>
-              <p className="text-xs md:text-sm text-zinc-600 dark:text-zinc-300 max-w-lg mx-auto">
-                Siz allaqachon buyurtma bergansiz. Buyurtmangiz tayyor
-                bo`lishini kuting! Sizning maxfiy tracking kodingiz:
-              </p>
-
-              <div className="inline-flex items-center gap-3 px-6 py-3 rounded-2xl bg-zinc-900 text-amber-400 font-mono text-2xl font-black tracking-widest border border-amber-500/30 shadow-lg">
-                #{trackingCode}
-                <button
-                  onClick={copyCode}
-                  className="text-xs text-white hover:text-amber-400 flex items-center gap-1.5 bg-zinc-800 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
-                >
-                  <LuCopy size={14} /> {copied ? "Nusxalandi!" : "Nusxalash"}
-                </button>
-              </div>
-
-              <div className="pt-2">
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Kutish vaqtini kamaytirish uchun Telegram orqali
-                  bog`lanishingiz mumkin:{" "}
-                  <a
-                    href="https://t.me/gvbehruz"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-amber-500 font-bold hover:underline"
-                  >
-                    @gvbehruz
-                  </a>
-                </p>
-              </div>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-4 max-w-2xl mx-auto"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-zinc-300 mb-1">
-                    {t("form_name")}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder={t("form_name_ph")}
-                    value={formData.name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
-                    }
-                    className="w-full px-4 py-2.5 text-sm rounded-xl bg-white/70 dark:bg-zinc-900/70 border border-gray-300 dark:border-zinc-700 focus:outline-none focus:border-amber-500 dark:focus:border-amber-500 text-gray-900 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-zinc-300 mb-1">
-                    {t("form_phone")}
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+998 90 123 45 67"
-                    value={formData.phone}
-                    onChange={(e) =>
-                      setFormData({ ...formData, phone: e.target.value })
-                    }
-                    className="w-full px-4 py-2.5 text-sm rounded-xl bg-white/70 dark:bg-zinc-900/70 border border-gray-300 dark:border-zinc-700 focus:outline-none focus:border-amber-500 dark:focus:border-amber-500 text-gray-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-zinc-300 mb-1">
-                    {t("form_email")}
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="sizningnomingiz@gmail.com"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
-                    className="w-full px-4 py-2.5 text-sm rounded-xl bg-white/70 dark:bg-zinc-900/70 border border-gray-300 dark:border-zinc-700 focus:outline-none focus:border-amber-500 dark:focus:border-amber-500 text-gray-900 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-zinc-300 mb-1">
-                    {t("form_tg")}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="@username"
-                    value={formData.telegram}
-                    onChange={(e) =>
-                      setFormData({ ...formData, telegram: e.target.value })
-                    }
-                    className="w-full px-4 py-2.5 text-sm rounded-xl bg-white/70 dark:bg-zinc-900/70 border border-gray-300 dark:border-zinc-700 focus:outline-none focus:border-amber-500 dark:focus:border-amber-500 text-gray-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-zinc-300 mb-1">
-                  {t("form_comment")}
+      <section id="order" className={`${styles.workspace} surface`} aria-labelledby="order-heading">
+        <details className={styles.discounts}>
+          <summary>
+            <span>{t("task_section_title")}</span>
+            <strong aria-live="polite">{discount}</strong>
+          </summary>
+          <p>{t("task_selected_tier")} <strong>{t(tier.nameKey)}</strong>. {t("task_desc")}</p>
+          <ul className={styles.tasks}>
+            {tier.tasks.map((task) => (
+              <li key={task.id}>
+                <label>
+                  <input type="checkbox" checked={completedTasks.includes(task.id)} onChange={() => toggleTask(task.id)} />
+                  <span>{t(task.textKey)}</span>
+                  <strong>−{task.discount}$</strong>
                 </label>
-                <textarea
-                  rows={3}
-                  placeholder={t("form_comment_ph")}
-                  value={formData.comment}
-                  onChange={(e) =>
-                    setFormData({ ...formData, comment: e.target.value })
-                  }
-                  className="w-full px-4 py-2.5 text-sm rounded-xl bg-white/70 dark:bg-zinc-900/70 border border-gray-300 dark:border-zinc-700 focus:outline-none focus:border-amber-500 dark:focus:border-amber-500 text-gray-900 dark:text-white"
-                />
-              </div>
+                {task.link ? <a href={task.link} target="_blank" rel="noreferrer">{t("link_text")}<LuExternalLink aria-hidden /></a> : <small>{t("screenshot_text")}</small>}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.pricingNotice}><LuInfo aria-hidden />{t("pricing_notice")}</p>
+        </details>
 
-              {submitStatus && (
-                <div
-                  className={`p-3 rounded-xl text-xs font-semibold ${
-                    submitStatus.ok
-                      ? "bg-green-500/10 text-green-600 border border-green-500/20"
-                      : "bg-red-500/10 text-red-600 border border-red-500/20"
-                  }`}
-                >
-                  {submitStatus.msg}
+        <div className={styles.orderMain}>
+          <header>
+            <h3 id="order-heading" ref={phaseHeading} tabIndex={-1}>
+              {phase === "success" ? c.orderSaved : phase === "review" ? c.leaveReview : t("form_title")}
+            </h3>
+            {phase !== "success" && phase !== "review" && <p>{t("form_subtitle")}</p>}
+          </header>
+
+          {phase === "start" && (
+            <div className={styles.orderActions}>
+              <button type="button" className="button" onClick={startOrder}>{c.startOrder}<LuArrowRight aria-hidden /></button>
+              {tracking && <Link href="/account" className={ui.textLink}>{c.orderHistory}</Link>}
+            </div>
+          )}
+          {phase === "start" && tracking && <p className={styles.recentCode}>{c.lastTracking} <code>#{tracking}</code></p>}
+
+          {phase === "looking" && (
+            <div className={ui.stack}>
+              <p className={ui.muted} role="status">{c.reviewLoading}</p>
+              <button type="button" className="button button-secondary" onClick={continueToForm}>{c.skip}</button>
+            </div>
+          )}
+
+          {phase === "review" && (
+            <form className={ui.stack} onSubmit={submitReview}>
+              <p className={styles.reviewContext}><code>#{reviewCandidate.tracking_code}</code> · {reviewCandidate.tier}</p>
+              <p className={ui.muted}>{c.reviewQuestion}</p>
+              <fieldset className={styles.rating}>
+                <legend>{c.rating}</legend>
+                <div className={styles.stars}>
+                  {[1, 2, 3, 4, 5].map((score) => (
+                    <label key={score} data-filled={rating >= score || undefined}>
+                      <input type="radio" name="rating" value={score} checked={rating === score} onChange={() => setRating(score)} required />
+                      <span className={ui.srOnly}>{score} {c.stars}</span>
+                      <LuStar aria-hidden />
+                    </label>
+                  ))}
                 </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3.5 px-6 rounded-xl font-bold text-white bg-amber-500 hover:bg-amber-600 active:scale-[0.99] shadow-md shadow-amber-500/20 transition-all duration-150 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-              >
-                <LuSend size={16} />
-                {isSubmitting ? "Yuborilmoqda..." : "Buyurtmani Tasdiqlash"}
-              </button>
+              </fieldset>
+              <Field label={c.reviewComment} name="comment" multiline rows={3} maxLength={1000} />
+              <Notice>{reviewError && (c[reviewError] || reviewError)}</Notice>
+              <div className={styles.orderActions}>
+                <button type="submit" className="button" disabled={reviewSaving}>{reviewSaving ? c.saving : c.sendReview}</button>
+                <button type="button" className="button button-secondary" onClick={continueToForm}>{c.skip}</button>
+              </div>
             </form>
           )}
+
+          {phase === "form" && (
+            <form className={ui.stack} onSubmit={submitOrder}>
+              <Notice tone="success">{reviewSent ? c.reviewSaved : null}</Notice>
+              {!account && <Link href={loginUrl} prefetch={false} className={ui.textLink}>{c.signin}<LuArrowRight aria-hidden /></Link>}
+              <div className={ui.fieldGrid}>
+                <Field label={t("form_name")} name="name" autoComplete="name" placeholder={t("form_name_ph")} defaultValue={account?.name || ""} maxLength={120} required />
+                <Field label={t("form_phone")} name="phone" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" defaultValue={account?.phone || ""} maxLength={32} required />
+                <Field label={t("form_email")} name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={account?.email || ""} maxLength={254} required />
+                <Field label={t("form_tg")} name="telegram" placeholder="@username" maxLength={64} />
+              </div>
+              <Field label={t("form_comment")} name="comment" multiline rows={3} maxLength={2000} placeholder={t("form_comment_ph")} />
+              <Notice>{orderError && (c[orderError] || orderError)}</Notice>
+              <button className="button" type="submit" disabled={orderSaving}>{t(orderSaving ? "form_sending" : "form_submit")}<LuSend aria-hidden /></button>
+            </form>
+          )}
+
+          {phase === "success" && (
+            <div className={styles.success}>
+              <LuCircleCheck aria-hidden className={styles.successIcon} />
+              <p>{c.codeHint}</p>
+              <div className={styles.tracking}>
+                <code>#{tracking}</code>
+                <button className="button button-secondary" type="button" onClick={copyCode} aria-live="polite"><LuCopy aria-hidden />{copied ? t("copied") : c.copy}</button>
+              </div>
+              <div className={styles.orderActions}>
+                <button className="button" type="button" onClick={startOrder}>{c.nextOrder}<LuArrowRight aria-hidden /></button>
+                <a href="https://t.me/gvbehruz" target="_blank" rel="noreferrer" className={ui.textLink}>{c.telegramContact}<LuExternalLink aria-hidden /></a>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

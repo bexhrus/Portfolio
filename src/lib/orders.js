@@ -1,72 +1,47 @@
-import { supabase } from "./supabase";
+import { randomInt } from "node:crypto";
+import { field } from "./api";
 
-// 6 xonali unikal tracking kod
-export function generateTrackingCode() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
+const trackingAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const orderStatuses = ["pending", "approved", "completed", "rejected"];
+
+function trackingCode() {
+  return Array.from({ length: 6 }, () => trackingAlphabet[randomInt(trackingAlphabet.length)]).join("");
+}
+
+export function orderDetails(body, user) {
+  const details = {
+    name: field(body.name) || user?.name || "",
+    phone: field(body.phone) || user?.phone || "",
+    email: field(body.email).toLowerCase() || user?.email || "",
+    telegram: field(body.telegram),
+    comment: field(body.comment),
+    tier: field(body.tier),
+    tech: field(body.tech),
+    discount: field(body.discount) || "0$",
+  };
+  const phoneDigits = details.phone.replace(/[\s()+.\-]/g, "");
+  if (!details.name || details.name.length > 121 || !/^\d{7,15}$/.test(phoneDigits) ||
+      details.phone.length > 32 || details.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) {
+    return null;
   }
-  return code;
+  if (details.telegram.length > 64 || details.comment.length > 2000 ||
+      !details.tier || details.tier.length > 72 || !details.tech || details.tech.length > 150 || details.discount.length > 24) {
+    return null;
+  }
+  return details;
 }
 
-// Faol buyurtmani tekshirish (Anti-Spam)
-export async function checkActiveOrder(email, phone) {
-  const { data, error } = await supabase
-    .from("orders")
-    .select("*")
-    .or(`email.eq.${email},phone.eq.${phone}`)
-    .in("status", ["pending", "approved"]);
-
-  if (error) return null;
-  return data && data.length > 0 ? data[0] : null;
-}
-
-// Yangi buyurtma yaratish
-export async function createOrder(orderData) {
-  const trackingCode = generateTrackingCode();
-
-  const { data, error } = await supabase
-    .from("orders")
-    .insert([
-      {
-        tracking_code: trackingCode,
-        name: orderData.name,
-        phone: orderData.phone,
-        email: orderData.email,
-        telegram: orderData.telegram || "",
-        comment: orderData.comment || "",
-        tier: orderData.tier,
-        tech: orderData.tech,
-        discount: orderData.discount,
-        status: "pending",
-      },
-    ])
-    .select();
-
-  if (error) throw error;
-  return data[0];
-}
-
-// Barcha buyurtmalarni olish (Admin uchun)
-export async function getAllOrders() {
-  const { data, error } = await supabase
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return data || [];
-}
-
-// Statusni o'zgartirish (Admin uchun)
-export async function updateOrderStatus(id, newStatus) {
-  const { data, error } = await supabase
-    .from("orders")
-    .update({ status: newStatus })
-    .eq("id", id)
-    .select();
-
-  if (error) throw error;
-  return data[0];
+export async function createOrder(db, details, accountId) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = trackingCode();
+    const { error } = await db.from("orders").insert({
+      ...details,
+      account_id: accountId,
+      tracking_code: code,
+      status: "pending",
+    });
+    if (!error) return { ...details, tracking_code: code };
+    if (error.code !== "23505") throw error;
+  }
+  throw new Error("Tracking code collision");
 }

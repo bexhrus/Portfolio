@@ -1,161 +1,76 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useLang } from "../i18n/useLang";
 
+const IDS = ["home", "about", "projects", "services", "contact"];
+
 export default function MobileMenu() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const router = useRouter();
+  const pathname = usePathname();
   const { t } = useLang();
 
-  const links = [
-    { id: "home", path: "/", label: t("home") || "Asosiy" },
-    { id: "about", label: t("about") || "Haqimda" },
-    { id: "projects", label: t("projects") || "Loyihalar" },
-    { id: "services", label: t("services") || "Xizmatlar" },
-    { id: "contact", label: t("contact") || "Aloqa" },
-  ];
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e) => !root.current?.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
 
-  const handleNavigation = (link) => {
-    setIsOpen(false);
-
-    if (link.path) {
-      setTimeout(() => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 300);
-    } else {
-      setTimeout(() => {
-        const element = document.getElementById(link.id);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      }, 300);
+  const go = (id) => {
+    setOpen(false);
+    if (id === "home") {
+      if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" });
+      else router.push("/");
+      return;
     }
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+    else router.push(`/#${id}`);
   };
 
+  const bar =
+    "absolute h-0.5 w-6 rounded-full bg-gray-800 dark:bg-white transition-all duration-300";
+
   return (
-    <div className="lg:hidden">
-      {/* ─── HAMBURGER TUGMASI ─────────────────────────────────────── */}
+    <div ref={root} className="lg:hidden">
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? "Menyuni yopish" : "Menyuni ochish"}
-        className="relative flex flex-col items-center justify-center w-10 h-10 p-2"
-        style={{ zIndex: 10002 }}
+        onClick={() => setOpen(!open)}
+        aria-label="Menu"
+        aria-expanded={open}
+        className="relative flex h-11 w-11 items-center justify-center rounded-xl active:scale-90 transition-transform"
       >
-        <span
-          className="block bg-gray-800 dark:bg-white"
-          style={{
-            width: "22px",
-            height: "2px",
-            borderRadius: "2px",
-            marginBottom: "5px",
-            transition: "transform 0.35s cubic-bezier(0.16,1,0.3,1)",
-            transform: isOpen
-              ? "translateY(7px) rotate(45deg)"
-              : "translateY(0) rotate(0deg)",
-          }}
-        />
-        <span
-          className="block bg-gray-800 dark:bg-white"
-          style={{
-            width: "22px",
-            height: "2px",
-            borderRadius: "2px",
-            marginBottom: "5px",
-            transition:
-              "opacity 0.25s ease, transform 0.35s cubic-bezier(0.16,1,0.3,1)",
-            opacity: isOpen ? 0 : 1,
-            transform: isOpen ? "scaleX(0)" : "scaleX(1)",
-          }}
-        />
-        <span
-          className="block bg-gray-800 dark:bg-white"
-          style={{
-            width: "22px",
-            height: "2px",
-            borderRadius: "2px",
-            transition: "transform 0.35s cubic-bezier(0.16,1,0.3,1)",
-            transform: isOpen
-              ? "translateY(-7px) rotate(-45deg)"
-              : "translateY(0) rotate(0deg)",
-          }}
-        />
+        <span className={`${bar} ${open ? "rotate-45" : "-translate-y-2"}`} />
+        <span className={`${bar} ${open ? "scale-x-0 opacity-0" : ""}`} />
+        <span className={`${bar} ${open ? "-rotate-45" : "translate-y-2"}`} />
       </button>
 
-      {/* ─── KO'RINMAS ORQA FON (Faqat yopish uchun) ─────────────────*/}
-      <div
-        onClick={() => setIsOpen(false)}
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 10000,
-          backgroundColor: "transparent",
-          opacity: isOpen ? 1 : 0,
-          visibility: isOpen ? "visible" : "hidden",
-        }}
-      />
-
-      {/* ─── KICHIK MENYU KARTASI ──────────────────────────────────── */}
-      <div
-        className="bg-white dark:bg-[#18181b] shadow-xl rounded-2xl"
-        style={{
-          position: "absolute",
-          top: "4rem",
-          right: "1rem",
-          zIndex: 10001,
-          width: "200px",
-          padding: "0.75rem",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.25rem",
-          border: "0.5px solid rgba(255,255,255,0.1)",
-          transformOrigin: "top right",
-          opacity: isOpen ? 1 : 0,
-          visibility: isOpen ? "visible" : "hidden",
-          transform: isOpen
-            ? "scale(1) translateY(0)"
-            : "scale(0.95) translateY(-10px)",
-          transition:
-            "opacity 0.3s ease, transform 0.3s cubic-bezier(0.16,1,0.3,1), visibility 0.3s",
-          pointerEvents: isOpen ? "auto" : "none",
-        }}
+      <nav
+        className={`absolute right-3 top-[5.25rem] w-64 origin-top-right rounded-2xl border border-gray-200 bg-white p-2 shadow-2xl transition-all duration-300 dark:border-white/10 dark:bg-[#1e1e20] ${
+          open ? "visible scale-100 opacity-100" : "invisible scale-95 opacity-0"
+        }`}
       >
-        {links.map((link, index) => (
+        {IDS.map((id, i) => (
           <button
-            key={link.id}
-            onClick={() => handleNavigation(link)}
-            className="text-gray-800 dark:text-gray-200"
-            style={{
-              fontSize: "1rem",
-              fontWeight: 600,
-              padding: "0.75rem 1rem",
-              borderRadius: "0.5rem",
-              textAlign: "left",
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              transition: `
-                color 0.2s ease,
-                background-color 0.2s ease,
-                opacity 0.3s ease ${isOpen ? index * 0.05 + 0.1 : 0}s,
-                transform 0.3s ease ${isOpen ? index * 0.05 + 0.1 : 0}s
-              `,
-              opacity: isOpen ? 1 : 0,
-              transform: isOpen ? "translateX(0)" : "translateX(10px)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = "#f59e0b";
-              e.currentTarget.style.backgroundColor =
-                "rgba(245, 158, 11, 0.05)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = "";
-              e.currentTarget.style.backgroundColor = "transparent";
-            }}
+            key={id}
+            onClick={() => go(id)}
+            style={{ transitionDelay: open ? `${i * 50 + 60}ms` : "0ms" }}
+            className={`block w-full rounded-xl px-4 py-3 text-left font-semibold text-gray-800 transition-all duration-300 hover:bg-amber-500/10 hover:text-amber-500 dark:text-gray-200 ${
+              open ? "translate-x-0 opacity-100" : "translate-x-4 opacity-0"
+            }`}
           >
-            {link.label}
+            {t(id)}
           </button>
         ))}
-      </div>
+      </nav>
     </div>
   );
 }

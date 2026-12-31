@@ -1,51 +1,35 @@
-import { NextResponse } from "next/server";
-import {
-  COOKIE_NAME,
-  sessionToken,
-  passwordMatches,
-  isAdmin,
-} from "@/lib/adminAuth";
+import { adminEmail, currentUser, publicUser } from "@/lib/adminAuth";
+import { failure, field, json, readBody, serverError } from "@/lib/api";
+import { authClient } from "@/lib/supabase";
+import { DELETE as signOut } from "@/app/api/auth/route";
 
-// Kirganmi yoki yo'qmi (sahifa yangilanganda tekshiriladi)
-export async function GET(request) {
-  return NextResponse.json({ authenticated: isAdmin(request) });
+export async function GET() {
+  try {
+    return json({ authenticated: Boolean((await currentUser())?.isAdmin) });
+  } catch (error) {
+    return serverError("admin session", error);
+  }
 }
 
-// Kirish
 export async function POST(request) {
-  if (!process.env.ADMIN_PASSWORD) {
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          ".env.local da ADMIN_PASSWORD yo'q. Serverni qayta ishga tushiring.",
-      },
-      { status: 500 },
-    );
+  try {
+    const body = await readBody(request);
+    const email = field(body?.email).toLowerCase();
+    const password = body?.password;
+    if (!adminEmail(email) || typeof password !== "string" || !password || password.length > 72) {
+      return failure("Email yoki parol noto‘g‘ri.", 401);
+    }
+    const client = await authClient();
+    if (!client) return failure("Kirish xizmati vaqtincha mavjud emas.", 503);
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error?.status === 429) return failure("Juda ko‘p urinish. Biroz kuting.", 429);
+    if (error || !publicUser(data.user)?.isAdmin) return failure("Email yoki parol noto‘g‘ri.", 401);
+    return json({ success: true, user: publicUser(data.user) });
+  } catch (error) {
+    return serverError("admin sign-in", error);
   }
-
-  const { password } = await request.json();
-  if (!passwordMatches(password)) {
-    return NextResponse.json(
-      { success: false, error: "Parol noto'g'ri!" },
-      { status: 401 },
-    );
-  }
-
-  const res = NextResponse.json({ success: true });
-  res.cookies.set(COOKIE_NAME, sessionToken(), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 7 kun
-  });
-  return res;
 }
 
-// Chiqish
 export async function DELETE() {
-  const res = NextResponse.json({ success: true });
-  res.cookies.set(COOKIE_NAME, "", { path: "/", maxAge: 0 });
-  return res;
+  return signOut();
 }

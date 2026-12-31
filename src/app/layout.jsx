@@ -5,48 +5,40 @@ import Footer from "@/layouts/footer/Footer";
 import ScrollToTopButton from "@/components/to-top-btn/ScrollToTopButton";
 import { siteConfig } from "@/config/site";
 
-// <head> ichidagi teglar (title, description, og...) shu yerda yoziladi
+const description =
+  "Behruz G‘ayratov — frontend dasturchi va AI vositalari bilan ishlash bo‘yicha o‘rta darajadagi mutaxassis.";
+
 export const metadata = {
-  // Havolalar (og rasm va h.k.) uchun asosiy manzil. siteConfig.siteUrl ni o'zgartiring.
   metadataBase: new URL(siteConfig.siteUrl),
   title: {
-    default: "Behruz G'ayratov — Portfolio",
-    template: "%s | Behruz G'ayratov",
+    default: "Behruz G‘ayratov — Frontend va AI",
+    template: "%s | Behruz G‘ayratov",
   },
-  description:
-    "Behruz G'ayratov — Full-Stack Frontend Developer. Zamonaviy, tezkor va interaktiv veb-ilovalar.",
+  description,
   openGraph: {
-    title: "Behruz G'ayratov — Portfolio",
-    description:
-      "Full-Stack Frontend Developer. Zamonaviy, tezkor va interaktiv veb-ilovalar.",
+    title: "Behruz G‘ayratov — Frontend va AI",
+    description,
     type: "website",
-    siteName: "Behruz G'ayratov",
+    siteName: "Behruz G‘ayratov",
     locale: "uz_UZ",
   },
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport = {
-  width: "device-width",
-  initialScale: 1,
-};
-
-// Sahifa chizilishidan OLDIN ishlaydi: saqlangan temani <html> ga qo'yadi,
-// shunda dark rejimda sahifa ochilganda oq "chaqnash" bo'lmaydi.
-const themeScript = `
+const preferencesScript = `
 try {
-  if (localStorage.getItem("theme") === "dark") {
-    document.documentElement.classList.add("dark");
-  }
-} catch (e) {}
+  const theme = localStorage.getItem("theme");
+  document.documentElement.classList.toggle("dark", theme !== "light");
+  const language = localStorage.getItem("lang");
+  if (["uz","ru","en"].includes(language)) document.documentElement.lang = language;
+} catch {}
 `;
 
-// Google uchun "bu odam kim" ma'lumoti (JSON-LD, schema.org)
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: siteConfig.name,
-  jobTitle: "Full-Stack Frontend Developer",
+  jobTitle: "Frontend Developer",
   url: siteConfig.siteUrl,
   email: siteConfig.email,
   sameAs: [siteConfig.github, siteConfig.telegram, siteConfig.instagram],
@@ -54,12 +46,11 @@ const personJsonLd = {
 
 export default function RootLayout({ children }) {
   return (
-    // suppressHydrationWarning: yuqoridagi skript <html> klassini o'zgartiradi
-    <html lang="uz" suppressHydrationWarning>
+    <html lang="uz" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: preferencesScript }} />
       </head>
-      <body className="text-gray-900 dark:text-white transition-colors duration-300">
+      <body>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -67,17 +58,10 @@ export default function RootLayout({ children }) {
           }}
         />
         <Providers>
-          <div className="flex flex-col min-h-screen bg-white dark:bg-[#1e1e1e] text-gray-900 dark:text-white transition-colors duration-300">
-            <Header />
-
-            <main className="container mx-auto grow pt-24 px-4">
-              {children}
-            </main>
-
-            <Footer />
-
-            <ScrollToTopButton />
-          </div>
+          <Header />
+          <main id="main-content">{children}</main>
+          <Footer />
+          <ScrollToTopButton />
         </Providers>
       </body>
     </html>

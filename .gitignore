@@ -16,9 +16,12 @@ npm-debug.log*
 
 # env files
 .env*
+!.env.example
 
 # vercel
 .vercel
 
-#env
-.env*
+
+!/.env.example
+/tsconfig.tsbuildinfo
+/next-env.d.ts

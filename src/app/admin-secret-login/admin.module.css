@@ -1,0 +1,65 @@
+.dashboard { display: grid; grid-template-columns: minmax(185px, 230px) minmax(0, 1fr); align-items: start; gap: 15px; }
+.sidebar { padding: 9px; position: sticky; top: 100px; }
+.panes { display: grid; gap: 4px; }
+.panes button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 43px;
+  border-radius: 11px;
+  padding: 6px 9px;
+  text-align: left;
+  color: var(--muted);
+  font-weight: 800;
+}
+.panes button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--panel);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 240ms var(--ease);
+}
+.panes button:hover, .panes button[aria-pressed="true"] { color: var(--ink); }
+.panes button:hover::before, .panes button[aria-pressed="true"]::before { clip-path: inset(0); }
+.panes button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--line); }
+.panes button svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+.panes button span { flex: 1; overflow-wrap: anywhere; }
+.panes button strong { font-size: .72rem; color: var(--accent); }
+.availability { margin-top: 8px; padding: 11px 8px 5px; border-top: 1px solid var(--line); }
+.availability h2 { font-weight: 800; font-size: .84rem; }
+.availability p { font-size: .8rem; margin-top: 4px; }
+.availability :global(.button) { margin-top: 9px; min-height: 36px; padding: .4rem .65rem; font-size: .76rem; }
+.content { min-width: 0; display: grid; align-content: start; gap: 8px; }
+.pane { min-width: 0; animation: panel-in 260ms var(--ease) both; }
+@keyframes panel-in { from { transform: translateX(-6px); opacity: .65; } to { transform: none; opacity: 1; } }
+.filters { display: grid; gap: 7px; grid-template-columns: minmax(0, 1fr) minmax(110px, 160px); margin-top: 10px; }
+.recordLayout { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; min-width: 0; }
+.recordLayout > div:first-child { min-width: 0; }
+.recordLayout > label { flex: 0 1 142px; color: var(--muted); font-size: .8rem; }
+.recordLayout > label select { min-height: 38px; padding: .4em .65em; font-size: .87rem; }
+.recordLayout :global(.button), .confirmation :global(.button) { min-height: 39px; padding: .4em .65em; font-size: .78rem; }
+.customerComment { margin-top: 8px; }
+.reviewRating { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 800; }
+.reviewRating svg { width: 15px; height: 15px; fill: currentColor; }
+.danger { color: var(--danger); }
+.danger:hover { border-color: var(--danger); color: var(--danger); }
+.confirmation { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+.confirmation p { flex: 1 1 100%; color: var(--danger); font-weight: 800; }
+@media (max-width: 770px) {
+  .dashboard { grid-template-columns: 1fr; }
+  .sidebar { position: static; }
+  .panes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 510px) {
+  .recordLayout { display: grid; }
+  .filters { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panes button::before { transition: none; }
+  .pane { animation: none; }
+}

@@ -1,210 +1,162 @@
 "use client";
 
-import Link from "next/link";
-import { useInView } from "@/hooks/useInView";
 import { useEffect, useState } from "react";
-import { siteConfig } from "@/config/site";
-import { useLang } from "../../components/i18n/useLang";
+import Image from "next/image";
+import Link from "next/link";
 import {
-  SiHtml5,
-  SiCss,
-  SiJavascript,
-  SiReact,
-  SiTypescript,
-  SiNextdotjs,
-  SiTailwindcss,
-  SiGithub,
-  SiVercel,
-  SiFigma,
-} from "react-icons/si";
+  LuArrowDown, LuArrowDownRight, LuArrowRight, LuArrowUpRight,
+  LuBraces, LuLayers3, LuSparkles,
+} from "react-icons/lu";
+import { useLang } from "@/components/i18n/useLang";
+import { siteConfig } from "@/config/site";
 
-const SKILLS = [
-  {
-    name: "HTML5 Web Markup",
-    icon: <SiHtml5 />,
-    url: "https://developer.mozilla.org/en-US/docs/Web/HTML",
+const copy = {
+  uz: {
+    role: "Frontend dasturchi · AI bilan ishlash",
+    headline: ["Raqamli g‘oyalarni", "jonlantiraman."],
+    intro: "Men Behruz G‘ayratov. Tezkor, qulay veb-saytlar yarataman va AI vositalarini amaliy vazifalarda qo‘llayman.",
+    work: "Loyihalarni ko‘rish",
+    start: "Buyurtma berish",
+    scroll: "Pastga",
+    expertise: "Nimalar bilan ishlayman",
+    aboutTitle: "Dizayndan ishlaydigan mahsulotgacha.",
+    about: "Men onlayn do‘konlar va veb-ilovalar yarataman. Ish jarayonida interfeys, moslashuvchanlik va tezlikka birdek e’tibor beraman.",
+    aiLevel: "O‘rta daraja",
+    frontend: "Frontend",
+    frontendText: "React, Next.js va TypeScript yordamida komponentlar va tezkor interfeyslar.",
+    ai: "AI bilan ishlash",
+    aiText: "Prompt tuzish, kodni tahlil qilish va AI natijasini mustaqil tekshirish.",
+    delivery: "Ishga tushirish",
+    deliveryText: "Ma’lumotlar bazasi, autentifikatsiya va loyiha joylashuvi.",
   },
-  {
-    name: "CSS3 / SCSS",
-    icon: <SiCss />,
-    url: "https://developer.mozilla.org/en-US/docs/Web/CSS",
+  en: {
+    role: "Frontend developer · AI practitioner",
+    headline: ["I bring digital", "ideas to life."],
+    intro: "I’m Behruz G‘ayratov. I build fast, usable websites and apply AI tools to practical development tasks.",
+    work: "Explore projects",
+    start: "Start a project",
+    scroll: "Scroll",
+    expertise: "What I work with",
+    aboutTitle: "From design to working product.",
+    about: "I build online stores and web applications with equal attention to the interface, responsiveness, and performance.",
+    aiLevel: "Intermediate",
+    frontend: "Frontend",
+    frontendText: "Components and fast interfaces with React, Next.js, and TypeScript.",
+    ai: "Applied AI",
+    aiText: "Prompt design, code analysis, and independent verification of AI output.",
+    delivery: "Delivery",
+    deliveryText: "Databases, authentication, and deployment.",
   },
-  {
-    name: "JavaScript (ES6+)",
-    icon: <SiJavascript />,
-    url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+  ru: {
+    role: "Фронтенд-разработчик · Работа с ИИ",
+    headline: ["Воплощаю", "цифровые идеи."],
+    intro: "Я Бехруз Гайратов. Создаю быстрые, удобные сайты и применяю инструменты ИИ в разработке.",
+    work: "Смотреть проекты",
+    start: "Сделать заказ",
+    scroll: "Вниз",
+    expertise: "Мои компетенции",
+    aboutTitle: "От дизайна до работающего продукта.",
+    about: "Создаю интернет-магазины и веб-приложения. Уделяю внимание интерфейсу, адаптивности и скорости.",
+    aiLevel: "Средний уровень",
+    frontend: "Фронтенд",
+    frontendText: "Компоненты и быстрые интерфейсы на React, Next.js и TypeScript.",
+    ai: "Работа с ИИ",
+    aiText: "Написание промптов, анализ кода и самостоятельная проверка результатов ИИ.",
+    delivery: "Запуск",
+    deliveryText: "Базы данных, аутентификация и деплой.",
   },
-  {
-    name: "React & Vite",
-    icon: <SiReact />,
-    url: "https://react.dev/learn",
-  },
-  {
-    name: "TypeScript",
-    icon: <SiTypescript />,
-    url: "https://www.typescriptlang.org/docs/",
-  },
-  {
-    name: "Next.js",
-    icon: <SiNextdotjs />,
-    url: "https://nextjs.org/docs",
-  },
-  {
-    name: "Tailwind CSS",
-    icon: <SiTailwindcss />,
-    url: "https://tailwindcss.com/docs",
-  },
-  {
-    name: "GitHub",
-    icon: <SiGithub />,
-    url: "https://docs.github.com/",
-  },
-  {
-    name: "Vercel & Netlify",
-    icon: <SiVercel />,
-    url: "https://vercel.com/kb/guide/vercel-vs-netlify",
-  },
-  {
-    name: "UI (Figma)",
-    icon: <SiFigma />,
-    url: "https://en.wikipedia.org/wiki/User_interface",
-  },
-];
+};
 
-const About = () => {
-  const { t } = useLang();
-  const [sectionRef, isVisible] = useInView();
-  const [isOpen, setIsOpen] = useState(siteConfig.availableForWork);
+const stack = ["React", "Next.js", "TypeScript", "Tailwind CSS", "Supabase"];
+
+export function HomeIntro() {
+  const { lang, t } = useLang();
+  const text = copy[lang];
+  const [available, setAvailable] = useState(siteConfig.availableForWork);
 
   useEffect(() => {
-    fetch("/api/status", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (typeof d.isOpenForWork === "boolean") setIsOpen(d.isOpenForWork);
+    const controller = new AbortController();
+    fetch("/api/status", { signal: controller.signal })
+      .then((response) => response.json())
+      .then((data) => {
+        if (typeof data.isOpenForWork === "boolean") setAvailable(data.isOpenForWork);
       })
       .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   return (
-    <div
-      ref={sectionRef}
-      className="w-full pt-30 transition-colors duration-500 overflow-hidden"
-    >
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col gap-14 lg:flex-row lg:items-start lg:justify-between">
-          <div
-            className={`flex-1 max-w-2xl transition-all duration-800 ease-out transform ${
-              isVisible
-                ? "opacity-100 translate-y-0"
-                : "opacity-0 translate-y-16"
-            }`}
-          >
-            <div
-              className={`mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
-                isOpen
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                  : "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
-              }`}
-            >
-              <span className="relative flex h-2 w-2">
-                {isOpen && (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75"></span>
-                )}
-                <span
-                  className={`relative inline-flex h-2 w-2 rounded-full ${
-                    isOpen ? "bg-emerald-500" : "bg-red-500"
-                  }`}
-                ></span>
-              </span>
-              {isOpen ? t("status_open") : t("status_busy")}
-            </div>
-            <h1 className="mb-6 text-4xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100 sm:text-5xl">
-              {t("about_greeting")}
-            </h1>
-            <p className="mb-8 text-lg leading-relaxed text-gray-600 dark:text-gray-400">
-              {t("about_desc")}
-            </p>
-            <div className="mb-2 flex flex-wrap gap-3">
-              <a
-                href={siteConfig.telegram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl bg-amber-500 px-6 py-3 font-semibold text-white shadow-lg shadow-amber-500/20 transition-all duration-300 hover:-translate-y-1 hover:bg-amber-600"
-              >
-                {t("cta_write")}
-              </a>
-              <Link
-                href="/#projects"
-                className="rounded-xl border border-gray-300 px-6 py-3 font-semibold text-gray-700 transition-all duration-300 hover:-translate-y-1 hover:border-amber-500/60 hover:text-amber-600 dark:border-white/15 dark:text-gray-300 dark:hover:text-amber-400"
-              >
-                {t("cta_projects")}
-              </Link>
-              {siteConfig.cvUrl && (
-                <a
-                  href={siteConfig.cvUrl}
-                  download
-                  className="rounded-xl border border-gray-300 px-6 py-3 font-semibold text-gray-700 transition-all duration-300 hover:-translate-y-1 hover:border-amber-500/60 hover:text-amber-600 dark:border-white/15 dark:text-gray-300 dark:hover:text-amber-400"
-                >
-                  {t("cta_cv")}
-                </a>
-              )}
-            </div>
-            <div className="inline-block rounded-2xl border border-amber-500/20 bg-amber-500/5 px-5 py-4 mb-8 mt-12">
-              <p className="font-semibold text-amber-600 dark:text-amber-500">
-                {t("about_skills")}
-              </p>
-            </div>
+    <section className="hero wrap" id="home" aria-labelledby="hero-title">
+      <div className="hero-stage">
+        <div className="hero-art" aria-hidden="true">
+          <span className="hero-orbit hero-orbit-one" />
+          <span className="hero-orbit hero-orbit-two" />
+          <div className="hero-image-frame">
+            <Image src="/art/prism.webp" fill loading="eager" fetchPriority="high" sizes="(max-width: 760px) 69vw, (max-width: 1000px) 62vw, 690px" alt="" />
           </div>
-
-          <div className="w-full lg:w-[45%]">
-            <h3
-              className={`mb-6 text-2xl font-bold text-gray-800 dark:text-gray-200 transition-all duration-800 delay-100 ease-out transform ${
-                isVisible
-                  ? "opacity-100 translate-y-0"
-                  : "opacity-0 translate-y-16"
-              }`}
-            >
-              {t("technical_skills")}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {SKILLS.map((s, i) => (
-                <div
-                  key={i}
-                  className={`transform transition-all duration-600 ease-out ${
-                    isVisible
-                      ? "opacity-100 translate-y-0"
-                      : "opacity-0 translate-y-12"
-                  }`}
-                  style={{
-                    transitionDelay: isVisible ? `${i * 60 + 150}ms` : "0ms",
-                  }}
-                >
-                  <a
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4
-                      dark:border-white/5 dark:bg-[#1e1e1e]
-                      hover:-translate-y-1.5 hover:border-amber-500/50 hover:shadow-xl
-                      cursor-pointer transition-all duration-200 ease-in-out w-full h-full"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-50 dark:bg-[#121212] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 text-xl">
-                      <div className="text-gray-500 dark:text-gray-400 group-hover:text-amber-500 transition-colors">
-                        {s.icon}
-                      </div>
-                    </div>
-                    <span className="font-medium text-gray-700 dark:text-gray-300 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                      {s.name}
-                    </span>
-                  </a>
-                </div>
-              ))}
-            </div>
+          <span className="prism-lens" />
+          <span className="art-cross art-cross-top" />
+          <span className="art-cross art-cross-bottom" />
+        </div>
+        <div className="hero-content">
+          <p className="eyebrow"><span className="eyebrow-line" />{text.role}</p>
+          <h1 id="hero-title">{text.headline[0]} <em>{text.headline[1]}</em></h1>
+          <p className="hero-description">{text.intro}</p>
+          <div className="hero-actions">
+            <a href="#projects" className="button">{text.work}<LuArrowDownRight aria-hidden="true" /></a>
+            <a href="#order" className="button button-secondary">{text.start}<LuArrowUpRight aria-hidden="true" /></a>
+          </div>
+          <div className="hero-status">
+            <span className={`status-dot ${available ? "" : "status-dot-busy"}`} aria-hidden="true" />
+            {t(available ? "status_open" : "status_busy")}
           </div>
         </div>
       </div>
-    </div>
+      <div className="hero-tray">
+        <ul aria-label={t("technical_skills")}>
+          {stack.map((tool) => <li key={tool}>{tool}</li>)}
+        </ul>
+        <a className="scroll-cue" href="#projects">{text.scroll}<LuArrowDown aria-hidden="true" /></a>
+      </div>
+    </section>
   );
-};
+}
 
-export default About;
+export default function About({ standalone = false }) {
+  const { lang, t } = useLang();
+  const text = copy[lang];
+  const Title = standalone ? "h1" : "h2";
+  const cards = [
+    { Icon: LuBraces, title: text.frontend, description: text.frontendText },
+    { Icon: LuSparkles, title: text.ai, description: text.aiText, level: text.aiLevel },
+    { Icon: LuLayers3, title: text.delivery, description: text.deliveryText },
+  ];
+
+  return (
+    <section className={`wrap section-space about-section ${standalone ? "about-standalone" : ""}`} id="about" aria-labelledby="about-title">
+      <div className="about-panel surface" data-reveal>
+        <div className="about-lead">
+          <p className="eyebrow"><span className="eyebrow-line" />{t("about")}</p>
+          <Title className="section-heading" id="about-title">{text.aboutTitle}</Title>
+          <p>{text.about}</p>
+          {standalone ? (
+            <ul className="about-skills">
+              {["ai_1", "ai_2", "ai_3"].map((key) => <li key={key}>{t(key)}</li>)}
+            </ul>
+          ) : (
+            <Link className="text-link" href="/about">{t("read_more")}<LuArrowRight aria-hidden="true" /></Link>
+          )}
+          {siteConfig.cvUrl && <a className="text-link" href={siteConfig.cvUrl} download>{t("cta_cv")}<LuArrowDown aria-hidden="true" /></a>}
+        </div>
+        <ul className="capability-list" aria-label={text.expertise}>
+          {cards.map(({ Icon, title, description, level }) => (
+            <li key={title}>
+              <div className="capability-icon"><Icon aria-hidden="true" /></div>
+              <div><h3>{title}{level && <span>{level}</span>}</h3><p>{description}</p></div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

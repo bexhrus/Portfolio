@@ -1,10 +1,7 @@
-// ⭐ Shaxsiy ma'lumotlaringiz BIR JOYDA. Telefon, havola yoki domen o'zgarsa — faqat shu faylni tahrirlang.
 
 export const siteConfig = {
   name: "Behruz G'ayratov",
 
-  // Saytingiz haqiqiy manzili. Vercel/Netlify'ga chiqargach shu yerga yozing
-  // (yoki Vercel'da NEXT_PUBLIC_SITE_URL environment variable qo'ying).
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
 
   phone: "+998(93)-855-84-88",
