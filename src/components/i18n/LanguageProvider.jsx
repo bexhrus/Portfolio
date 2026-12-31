@@ -7,6 +7,8 @@ const translations = {
   uz: {
     home: "Asosiy",
     about: "Men haqimda",
+    nav_about: "Haqimda",
+    nav_skills: "Ko‘nikmalar",
     projects: "Loyihalar",
     portfolio: "Portfolio",
     services: "Xizmatlar",
@@ -122,6 +124,8 @@ const translations = {
   ru: {
     home: "Главная",
     about: "Обо мне",
+    nav_about: "Обо мне",
+    nav_skills: "Навыки",
     projects: "Проекты",
     portfolio: "Портфолио",
     services: "Услуги",
@@ -236,6 +240,8 @@ const translations = {
   en: {
     home: "Home",
     about: "About",
+    nav_about: "About",
+    nav_skills: "Skills",
     projects: "Projects",
     portfolio: "Portfolio",
     services: "Services",
@@ -362,7 +368,7 @@ function subscribe(callback) {
 function getSnapshot() {
   try {
     const saved = localStorage.getItem("lang");
-    return saved && translations[saved] ? saved : "uz";
+    return saved && Object.hasOwn(translations, saved) ? saved : "uz";
   } catch {
     return "uz";
   }
@@ -374,6 +380,7 @@ export function LanguageProvider({ children }) {
   const lang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const setLang = useCallback((next) => {
+    if (!Object.hasOwn(translations, next)) return;
     try {
       localStorage.setItem("lang", next);
     } catch {}

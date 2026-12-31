@@ -1,0 +1,65 @@
+.root { position: relative; }
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-inline-size: 59px;
+  block-size: 42px;
+  padding-inline: 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  font-size: .75rem;
+  font-weight: 800;
+  transition: background-color .16s, border-color .16s;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  border-color: var(--accent);
+}
+
+.trigger svg { inline-size: 14px; block-size: 14px; color: var(--muted); }
+
+.menu {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 7px) -3px auto auto;
+  inline-size: 158px;
+  display: grid;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 11px 27px color-mix(in srgb, #160d24 28%, transparent);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 29px 1fr 14px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 5px;
+  min-block-size: 44px;
+  border-radius: 7px;
+  color: var(--ink);
+  text-align: start;
+  font-size: .77rem;
+  font-weight: 700;
+}
+
+.option[aria-checked="true"] .code,
+.option svg { color: var(--accent); }
+
+.option:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.option:focus-visible { outline-offset: -2px; }
+.option svg { inline-size: 14px; block-size: 14px; }
+.code { color: var(--muted); font-size: .69rem; font-weight: 800; }
+
+@media (max-width: 360px) {
+  .trigger { min-inline-size: 52px; padding-inline: 7px; gap: 4px; }
+  .menu { inset-inline-end: -30px; }
+}

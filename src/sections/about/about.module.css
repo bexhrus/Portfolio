@@ -1,0 +1,103 @@
+.hero {
+  position: relative;
+}
+
+.stage.stage {
+  min-block-size: clamp(490px, 40vw, 600px);
+  animation: none;
+}
+
+.stage .title {
+  font-size: clamp(3.3rem, 6.7vw, 6rem);
+  letter-spacing: -.075em;
+  line-height: .96;
+  text-wrap: balance;
+}
+
+.stage .content {
+  max-inline-size: 58%;
+}
+
+.stage .art {
+  inset-inline-start: 40%;
+  transform: none;
+}
+
+.introMark {
+  display: none;
+}
+
+.lens {
+  position: absolute;
+  inset: 54% auto auto 65%;
+  inline-size: clamp(88px, 12vw, 156px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 23%;
+  pointer-events: none;
+}
+
+.lens:not([data-refracting]) {
+  border: 1px solid #ead9f598;
+  background: linear-gradient(145deg, #fae6ff35, transparent 42%, #b88be81a);
+  box-shadow: 0 14px 32px #0f021e50;
+  backdrop-filter: blur(5px) saturate(1.2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage.stage {
+    animation: frame-expansion 545ms cubic-bezier(.22, .8, .24, 1) 160ms both;
+  }
+
+  .introMark {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transform: translateY(9px);
+    pointer-events: none;
+    animation: mark-opening 275ms ease-out both;
+  }
+
+  .introMark :global(.brand-mark) {
+    inline-size: 39px;
+    block-size: 39px;
+    animation: none;
+  }
+
+  .hero:focus-within .stage,
+  :global(html:has(:target)) .stage.stage {
+    animation: none;
+  }
+
+  .hero:focus-within .introMark,
+  :global(html:has(:target)) .introMark {
+    display: none;
+  }
+
+  @keyframes mark-opening {
+    0% { opacity: 0; scale: .78; }
+    45%, 65% { opacity: 1; scale: 1; }
+    100% { opacity: 0; scale: .9; }
+  }
+
+  @keyframes frame-expansion {
+    0% { clip-path: inset(44% 44% round 12px); }
+    24% { clip-path: inset(35% 35% round 15px); }
+    100% { clip-path: inset(0 round 27px); }
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1020px) {
+  .stage .content { max-inline-size: 65%; }
+  .stage .art { inset-inline-start: 44%; }
+}
+
+@media (max-width: 760px) {
+  .stage.stage { min-block-size: 0; }
+  .stage .content { max-inline-size: none; }
+  .stage .title { font-size: clamp(2.55rem, 9vw, 5rem); }
+  .stage .art { inset-inline-start: auto; }
+  .lens { inset: 54% auto auto 63%; }
+}

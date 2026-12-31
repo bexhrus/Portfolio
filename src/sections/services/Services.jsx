@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { LuArrowDownRight, LuArrowRight, LuCheck, LuCircleCheck, LuCopy, LuExternalLink, LuInfo, LuSend, LuStar } from "react-icons/lu";
+import { LuCheck, LuCircleCheck, LuCopy, LuInfo, LuSend, LuStar } from "react-icons/lu";
 import { api } from "@/components/order-ui/api";
 import { useOrderCopy } from "@/components/order-ui/copy";
 import { Field, Notice } from "@/components/order-ui/Fields";
@@ -234,7 +234,7 @@ export default function Services() {
             <button key={option.id} type="button" className={`${styles.tier} surface`} aria-pressed={selected} onClick={() => selectTier(option)}>
               <span className={styles.tierMeta}>
                 {t(option.popular ? "popular_badge" : option.badgeKey)}
-                {selected ? <LuCheck aria-hidden /> : <LuArrowDownRight aria-hidden />}
+                {selected && <LuCheck aria-hidden />}
               </span>
               <span className={styles.tierName}>{t(option.nameKey)}</span>
               <span className={styles.tierTech}>{option.tech}</span>
@@ -260,7 +260,7 @@ export default function Services() {
                   <span>{t(task.textKey)}</span>
                   <strong>−{task.discount}$</strong>
                 </label>
-                {task.link ? <a href={task.link} target="_blank" rel="noreferrer">{t("link_text")}<LuExternalLink aria-hidden /></a> : <small>{t("screenshot_text")}</small>}
+                {task.link ? <a href={task.link} target="_blank" rel="noreferrer">{t("link_text")}</a> : <small>{t("screenshot_text")}</small>}
               </li>
             ))}
           </ul>
@@ -277,7 +277,7 @@ export default function Services() {
 
           {phase === "start" && (
             <div className={styles.orderActions}>
-              <button type="button" className="button" onClick={startOrder}>{c.startOrder}<LuArrowRight aria-hidden /></button>
+              <button type="button" className="button" onClick={startOrder}>{c.startOrder}</button>
               {tracking && <Link href="/account" className={ui.textLink}>{c.orderHistory}</Link>}
             </div>
           )}
@@ -318,7 +318,7 @@ export default function Services() {
           {phase === "form" && (
             <form className={ui.stack} onSubmit={submitOrder}>
               <Notice tone="success">{reviewSent ? c.reviewSaved : null}</Notice>
-              {!account && <Link href={loginUrl} prefetch={false} className={ui.textLink}>{c.signin}<LuArrowRight aria-hidden /></Link>}
+              {!account && <Link href={loginUrl} prefetch={false} className={ui.textLink}>{c.signin}</Link>}
               <div className={ui.fieldGrid}>
                 <Field label={t("form_name")} name="name" autoComplete="name" placeholder={t("form_name_ph")} defaultValue={account?.name || ""} maxLength={120} required />
                 <Field label={t("form_phone")} name="phone" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" defaultValue={account?.phone || ""} maxLength={32} required />
@@ -340,8 +340,8 @@ export default function Services() {
                 <button className="button button-secondary" type="button" onClick={copyCode} aria-live="polite"><LuCopy aria-hidden />{copied ? t("copied") : c.copy}</button>
               </div>
               <div className={styles.orderActions}>
-                <button className="button" type="button" onClick={startOrder}>{c.nextOrder}<LuArrowRight aria-hidden /></button>
-                <a href="https://t.me/gvbehruz" target="_blank" rel="noreferrer" className={ui.textLink}>{c.telegramContact}<LuExternalLink aria-hidden /></a>
+                <button className="button" type="button" onClick={startOrder}>{c.nextOrder}</button>
+                <a href="https://t.me/gvbehruz" target="_blank" rel="noreferrer" className={ui.textLink}>{c.telegramContact}</a>
               </div>
             </div>
           )}

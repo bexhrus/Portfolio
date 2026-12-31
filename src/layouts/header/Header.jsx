@@ -1,39 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LuArrowUpRight, LuGlobe, LuMoon, LuSun, LuUserRound } from "react-icons/lu";
+import { LuMoon, LuSun, LuUserRound } from "react-icons/lu";
+import LanguageSwitcher from "@/components/i18n/LanguageSwitcher";
 import { useLang } from "@/components/i18n/useLang";
 import { useTheme } from "@/components/theme/theme-settings/useTheme";
+import styles from "./header.module.css";
 
-const sections = ["projects", "about", "services", "contact"];
-const languages = { uz: "O‘zbekcha", en: "English", ru: "Русский" };
+const sections = ["projects", "about", "skills", "services", "contact"];
 const accountLabels = { uz: "Kabinet", en: "Account", ru: "Аккаунт" };
 const navLabels = { uz: "Asosiy menyu", en: "Main navigation", ru: "Главное меню" };
-const languageLabels = { uz: "Sayt tili", en: "Site language", ru: "Язык сайта" };
 const themeLabels = { uz: "Rang mavzusini almashtirish", en: "Change color theme", ru: "Сменить тему" };
 const skipLabels = { uz: "Asosiy mazmunga o‘tish", en: "Skip to content", ru: "Перейти к содержимому" };
 
 export default function Header() {
-  const { lang, setLang, t } = useLang();
+  const { lang, t } = useLang();
   const { dark, toggleTheme } = useTheme();
   const pathname = usePathname();
+  const header = useRef(null);
   const [visibleSection, setVisibleSection] = useState("");
 
   useEffect(() => {
     if (pathname !== "/") return;
-    const header = document.querySelector(".site-header");
-    const targets = sections.map((name) => document.getElementById(name)).filter(Boolean).reverse();
+    const targets = Array.from(document.querySelectorAll("main [id]"))
+      .filter((target) => sections.includes(target.id)).reverse();
     let frame = 0;
     function update() {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
-        if (window.scrollY < 170) {
-          setVisibleSection("");
-          return;
-        }
-        const boundary = (header?.getBoundingClientRect().height || 75) + 58;
+        const boundary = (header.current?.getBoundingClientRect().bottom || 0) + 20;
         const current = targets.find((section) => section.getBoundingClientRect().top <= boundary);
         setVisibleSection(current?.id || "");
       });
@@ -53,36 +50,30 @@ export default function Header() {
   return (
     <>
       <a className="skip-link" href="#main-content">{skipLabels[lang]}</a>
-      <header className="site-header">
-        <div className="wrap header-inner">
+      <header className={`site-header ${styles.header}`} ref={header}>
+        <div className={`wrap ${styles.inner}`}>
           <Link href="/" className="wordmark" aria-label={`Behruz. · ${t("home")}`}>
             <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
             <span>Behruz<span className="brand-period">.</span></span>
           </Link>
-          <nav className="main-nav" aria-label={navLabels[lang]}>
+          <nav className={`main-nav ${styles.nav}`} aria-label={navLabels[lang]}>
             {sections.map((section) => {
-              const active = pathname === "/" ? visibleSection === section : pathname === "/about" && section === "about";
+              const active = pathname === "/" && visibleSection === section;
               return (
                 <a key={section} href={pathname === "/" ? `#${section}` : `/#${section}`} aria-current={active ? "location" : undefined}>
-                  {t(section)}
+                  {t(section === "about" ? "nav_about" : section === "skills" ? "nav_skills" : section)}
                 </a>
               );
             })}
           </nav>
-          <div className="header-tools">
-            <label className="language-control">
-              <LuGlobe aria-hidden="true" />
-              <select aria-label={languageLabels[lang]} value={lang} onChange={(event) => setLang(event.target.value)}>
-                {Object.entries(languages).map(([code, name]) => <option key={code} value={code} aria-label={`${code.toUpperCase()} · ${name}`}>{code.toUpperCase()}</option>)}
-              </select>
-            </label>
-            <button className="icon-button theme-button" type="button" aria-label={themeLabels[lang]} aria-pressed={!dark} onClick={toggleTheme}>
+          <div className={styles.tools}>
+            <LanguageSwitcher />
+            <button className={`icon-button ${styles.theme}`} type="button" aria-label={themeLabels[lang]} aria-pressed={!dark} onClick={toggleTheme}>
               {dark ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
             </button>
-            <Link className="account-button" href="/account" prefetch={false} aria-label={accountLabels[lang]}>
-              <LuUserRound className="account-icon" aria-hidden="true" />
+            <Link className={styles.account} href="/account" prefetch={false} aria-label={accountLabels[lang]}>
+              <LuUserRound aria-hidden="true" />
               <span>{accountLabels[lang]}</span>
-              <LuArrowUpRight className="account-arrow" aria-hidden="true" />
             </Link>
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LuArrowRight, LuLogOut } from "react-icons/lu";
+import { LuLogOut } from "react-icons/lu";
 import { api } from "./api";
 import { useOrderCopy } from "./copy";
 import { Notice } from "./Fields";
@@ -67,7 +67,7 @@ export default function AccountDashboard() {
           {account && <p className={styles.muted}>{account.name || account.phone || account.email}</p>}
         </div>
         {account && <div className={styles.actions}>
-          <Link className="button" href="/#order">{c.nextOrder}<LuArrowRight aria-hidden /></Link>
+          <Link className="button" href="/#order">{c.nextOrder}</Link>
           {account.isAdmin && <Link href="/admin-secret-login" className="button button-secondary">{c.admin}</Link>}
           <button className="button button-secondary" type="button" onClick={signout} disabled={signingOut}><LuLogOut aria-hidden />{c.signout}</button>
         </div>}
@@ -77,7 +77,7 @@ export default function AccountDashboard() {
       {error && !loading && <button className="button button-secondary" type="button" onClick={retry}>{c.retry}</button>}
       {!account && !loading && !error && (
         <div className={`${styles.actions} ${styles.empty} surface`}>
-          <Link className="button" href="/login">{c.signin}<LuArrowRight aria-hidden /></Link>
+          <Link className="button" href="/login">{c.signin}</Link>
           <Link className="button button-secondary" href="/register">{c.signup}</Link>
         </div>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { LuArrowUpRight, LuCheck, LuCopy } from "react-icons/lu";
+import { LuCheck, LuCopy } from "react-icons/lu";
 import { useLang } from "@/components/i18n/useLang";
 import { siteConfig } from "@/config/site";
 
@@ -30,13 +30,13 @@ export default function Contact() {
 
   return (
     <section id="contact" className="wrap section-space contact-section" aria-labelledby="contact-title">
-      <div className="contact-panel" data-reveal>
+      <div className="contact-panel">
         <div>
           <p className="eyebrow"><span className="eyebrow-line" />{t("contact")}</p>
           <h2 className="section-heading" id="contact-title">{text.title}<br /><em>{text.accent}</em></h2>
           <div className="hero-actions">
-            <a className="button" href="#order">{text.order}<LuArrowUpRight aria-hidden="true" /></a>
-            <a className="button button-secondary" href={siteConfig.telegram} target="_blank" rel="noreferrer">Telegram<LuArrowUpRight aria-hidden="true" /></a>
+            <a className="button" href="#order">{text.order}</a>
+            <a className="button button-secondary" href={siteConfig.telegram} target="_blank" rel="noreferrer">Telegram</a>
           </div>
         </div>
         <dl className="contact-list">

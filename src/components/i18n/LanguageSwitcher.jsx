@@ -1,73 +1,124 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { LuCheck, LuGlobe } from "react-icons/lu";
 import { useLang } from "./useLang";
+import styles from "./language-switcher.module.css";
 
-const LANGS = [
-  { code: "uz", flag: "🇺🇿", label: "O'zb" },
-  { code: "ru", flag: "🇷🇺", label: "Рус" },
-  { code: "en", flag: "🇬🇧", label: "Eng" },
+const languages = [
+  { code: "uz", name: "O‘zbekcha" },
+  { code: "en", name: "English" },
+  { code: "ru", name: "Русский" },
 ];
+const labels = { uz: "Sayt tili", en: "Site language", ru: "Язык сайта" };
 
 export default function LanguageSwitcher() {
   const { lang, setLang } = useLang();
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  const current = LANGS.find((l) => l.code === lang);
+  const menuId = useId();
+  const root = useRef(null);
+  const trigger = useRef(null);
+  const buttons = useRef([]);
+  const currentIndex = languages.findIndex(({ code }) => code === lang);
+  const current = languages[currentIndex];
 
   useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    if (!open) return;
+    buttons.current[currentIndex]?.focus();
+    const dismiss = (event) => {
+      if (!root.current?.contains(event.target)) setOpen(false);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open, currentIndex]);
+
+  function closeAndFocus() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  function handleMenuKey(event) {
+    const index = buttons.current.indexOf(event.target);
+    let next;
+    if (event.key === "Tab" && event.shiftKey) {
+      event.preventDefault();
+      closeAndFocus();
+      return;
+    }
+    switch (event.key) {
+      case "Escape":
+        event.preventDefault();
+        closeAndFocus();
+        return;
+      case "ArrowDown":
+        next = (index + 1) % languages.length;
+        break;
+      case "ArrowUp":
+        next = (index + languages.length - 1) % languages.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = languages.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    buttons.current[next]?.focus();
+  }
 
   return (
-    <div ref={ref} className="relative select-none">
+    <div
+      className={styles.root}
+      ref={root}
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
+        className={styles.trigger}
+        type="button"
+        ref={trigger}
+        aria-label={`${labels[lang]} · ${current.name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(!open)}
-        className={`flex items-center justify-between gap-2 rounded-lg border transition-all duration-200 w-full min-w-25
-          /* Mobil uchun kattaroq padding (px-4 py-2.5), katta ekranlar uchun asl (px-3 py-2) */
-          px-4 py-2.5 sm:px-3 sm:py-2
-          ${
-            open
-              ? "bg-amber-500/10 border-amber-500/50 text-amber-500"
-              : "bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-white/20"
-          }`}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (open) buttons.current[currentIndex]?.focus();
+            else setOpen(true);
+          } else if (event.key === "Escape" && open) {
+            event.preventDefault();
+            closeAndFocus();
+          }
+        }}
       >
-        {/* Bayroq va yozuv o'lchamlari ham mobil uchun biroz kattalashtirildi */}
-        <span className="text-xl sm:text-lg">{current.flag}</span>
-        <span className="font-semibold text-base sm:text-sm">
-          {current.label}
-        </span>
-        <span
-          className={`text-xs sm:text-[10px] transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-        >
-          ▼
-        </span>
+        <LuGlobe aria-hidden="true" />
+        <span>{current.code.toUpperCase()}</span>
       </button>
-
       {open && (
-        <div className="absolute top-full right-0 mt-2 w-full min-w-30 bg-white dark:bg-[#2a2a2e] rounded-xl border border-gray-200 dark:border-white/10 shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-          {LANGS.map((l) => (
+        <div id={menuId} className={styles.menu} role="menu" aria-label={labels[lang]} onKeyDown={handleMenuKey}>
+          {languages.map(({ code, name }, index) => (
             <button
-              key={l.code}
+              key={code}
+              type="button"
+              role="menuitemradio"
+              aria-checked={lang === code}
+              className={styles.option}
+              tabIndex={-1}
+              ref={(element) => { buttons.current[index] = element; }}
               onClick={() => {
-                setLang(l.code);
-                setOpen(false);
+                setLang(code);
+                closeAndFocus();
               }}
-              className={`flex items-center gap-3 w-full transition-all
-                px-4 py-3 sm:py-2 text-base sm:text-sm
-                ${
-                  l.code === lang
-                    ? "bg-amber-500/10 text-amber-500 font-bold border-l-2 border-amber-500"
-                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 border-l-2 border-transparent"
-                }`}
             >
-              <span className="text-lg sm:text-base">{l.flag}</span>
-              {l.label}
+              <span className={styles.code} aria-hidden="true">{code.toUpperCase()}</span>
+              <span lang={code}>{name}</span>
+              {lang === code && <LuCheck aria-hidden="true" />}
             </button>
           ))}
         </div>

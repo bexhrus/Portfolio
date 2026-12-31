@@ -2,7 +2,6 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 import Header from "@/layouts/header/Header";
 import Footer from "@/layouts/footer/Footer";
-import ScrollToTopButton from "@/components/to-top-btn/ScrollToTopButton";
 import { siteConfig } from "@/config/site";
 
 const description =
@@ -50,7 +49,7 @@ export default function RootLayout({ children }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: preferencesScript }} />
       </head>
-      <body>
+      <body id="top">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -61,7 +60,6 @@ export default function RootLayout({ children }) {
           <Header />
           <main id="main-content">{children}</main>
           <Footer />
-          <ScrollToTopButton />
         </Providers>
       </body>
     </html>

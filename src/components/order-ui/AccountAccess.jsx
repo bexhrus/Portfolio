@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LuArrowLeft, LuArrowRight, LuCircleCheck, LuExternalLink } from "react-icons/lu";
+import { LuCircleCheck } from "react-icons/lu";
 import { api, accessLink, safeDestination } from "./api";
 import { useOrderCopy } from "./copy";
 import { AccountCard, Field, internationalPhone, Notice, PasswordField, PhoneField } from "./Fields";
@@ -110,7 +110,7 @@ export default function AccountAccess({ mode }) {
   return (
     <AccountCard
       title={title} description={description}
-      backLink={<Link href="/" className={styles.textLink}><LuArrowLeft aria-hidden />{t("home")}</Link>}
+      backLink={<Link href="/" className={styles.textLink}>{t("home")}</Link>}
     >
       {!isSignIn && (
         <ol className={styles.steps}>
@@ -128,13 +128,13 @@ export default function AccountAccess({ mode }) {
             <>
               <p className={styles.muted}>{c.telegramHelp}</p>
               <a className="button" href={challenge.telegramUrl} target="_blank" rel="noreferrer">
-                {c.telegram}<LuExternalLink aria-hidden />
+                {c.telegram}
               </a>
               <p className={styles.muted} role="status">{c.waiting}</p>
               <Notice>{error && (c[error] || error)}</Notice>
             </>
           )}
-          <button className="button button-secondary" type="button" onClick={returnToPhone}><LuArrowLeft aria-hidden />{c.back}</button>
+          <button className="button button-secondary" type="button" onClick={returnToPhone}>{c.back}</button>
         </div>
       ) : (
         <form className={styles.stack} onSubmit={handleSubmit} key={step}>
@@ -151,9 +151,9 @@ export default function AccountAccess({ mode }) {
           {isSignIn && <Link href={accessLink("/forgot-password", destination)} className={styles.textLink}>{c.forgot}</Link>}
           <Notice>{error && (c[error] || error)}</Notice>
           <button className="button" type="submit" disabled={busy}>
-            {busy ? c.saving : isSignIn ? c.signin : step === 2 ? title : c.next}<LuArrowRight aria-hidden />
+            {busy ? c.saving : isSignIn ? c.signin : step === 2 ? title : c.next}
           </button>
-          {step === 2 && <button className="button button-secondary" type="button" onClick={returnToPhone} disabled={busy}><LuArrowLeft aria-hidden />{c.back}</button>}
+          {step === 2 && <button className="button button-secondary" type="button" onClick={returnToPhone} disabled={busy}>{c.back}</button>}
         </form>
       )}
       <p className={styles.authSwitch}>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { LuArrowUpRight, LuChevronDown, LuGithub, LuImages } from "react-icons/lu";
+import { LuChevronDown, LuGithub, LuImages } from "react-icons/lu";
 import { useLang } from "@/components/i18n/useLang";
 import { projects } from "./projectsData";
 
@@ -40,8 +40,8 @@ export default function ProjectsPage() {
           const key = `p${project.id}`;
           const highlights = Array.from({ length: project.id === 1 ? 4 : 3 }, (_, index) => t(`${key}_h${index + 1}`));
           return (
-            <article key={project.id} className={`project-card project-${project.style}`} data-reveal>
-              <a href={project.liveLink} target="_blank" rel="noreferrer" className="project-visual" aria-label={`${project.name}: ${t("view_live")}`}>
+            <article key={project.id} className={`project-card project-${project.style}`}>
+              <div className="project-visual">
                 <div className="project-media">
                   <div className="project-browser">
                     <Image src={project.desktop} alt={`${project.name} — ${t("screenshot_here")}`} fill
@@ -53,8 +53,7 @@ export default function ProjectsPage() {
                     </div>
                   )}
                 </div>
-                <span className="project-arrow"><LuArrowUpRight aria-hidden="true" /></span>
-              </a>
+              </div>
               <div className="project-info">
                 <h3>{t(`${key}_title`)}</h3>
                 <p>{t(`${key}_desc`)}</p>
@@ -64,10 +63,11 @@ export default function ProjectsPage() {
                   <ul>{highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>
                 </details>
                 <div className="project-actions">
+                  <a className="text-link project-source" href={project.liveLink} target="_blank" rel="noreferrer" aria-label={`${project.name}: ${t("view_live")}`}>{t("view_live")}</a>
                   <button className="text-link project-source" type="button" onClick={(event) => openGallery(project, event.currentTarget)}>
                     <LuImages aria-hidden="true" />{text.gallery}
                   </button>
-                  {project.gitLink && <a className="text-link project-source" href={project.gitLink} target="_blank" rel="noreferrer"><LuGithub aria-hidden="true" />GitHub<LuArrowUpRight aria-hidden="true" /></a>}
+                  {project.gitLink && <a className="text-link project-source" href={project.gitLink} target="_blank" rel="noreferrer"><LuGithub aria-hidden="true" />GitHub</a>}
                 </div>
               </div>
             </article>

@@ -2,72 +2,62 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import {
-  LuArrowDown, LuArrowDownRight, LuArrowRight, LuArrowUpRight,
-  LuBraces, LuLayers3, LuSparkles,
-} from "react-icons/lu";
+import { LuBraces, LuLayers3, LuSparkles } from "react-icons/lu";
 import { useLang } from "@/components/i18n/useLang";
 import { siteConfig } from "@/config/site";
+import PrismLens from "./PrismLens";
+import styles from "./about.module.css";
 
 const copy = {
   uz: {
-    role: "Frontend dasturchi · AI bilan ishlash",
-    headline: ["Raqamli g‘oyalarni", "jonlantiraman."],
-    intro: "Men Behruz G‘ayratov. Tezkor, qulay veb-saytlar yarataman va AI vositalarini amaliy vazifalarda qo‘llayman.",
+    role: "Frontend dasturchi",
+    headline: "Behruz G‘ayratov",
+    intro: "Onlayn do‘kon va veb-ilovalar yarataman. AI vositalarini ishlab chiqishda o‘rta darajada qo‘llayman.",
     work: "Loyihalarni ko‘rish",
     start: "Buyurtma berish",
-    scroll: "Pastga",
     expertise: "Nimalar bilan ishlayman",
-    aboutTitle: "Dizayndan ishlaydigan mahsulotgacha.",
-    about: "Men onlayn do‘konlar va veb-ilovalar yarataman. Ish jarayonida interfeys, moslashuvchanlik va tezlikka birdek e’tibor beraman.",
-    aiLevel: "O‘rta daraja",
+    aboutTitle: "Men haqimda",
+    about: "LUMEN, Velóura va Zarhal — mening savdo loyihalarim. Bu ishlar katalog va mahsulot sahifalaridan tortib hisobga kirish va buyurtma jarayonlarigacha bo‘lgan vazifalarni qamrab oladi.",
     frontend: "Frontend",
-    frontendText: "React, Next.js va TypeScript yordamida komponentlar va tezkor interfeyslar.",
+    frontendText: "React, Next.js va TypeScript bilan moslashuvchan interfeyslar yarataman va yuklanish tezligini o‘lchayman.",
     ai: "AI bilan ishlash",
-    aiText: "Prompt tuzish, kodni tahlil qilish va AI natijasini mustaqil tekshirish.",
+    aiText: "AI vositalari bilan o‘rta darajada ishlayman. Prompt tuzaman, kodni tahlil qilaman va natijani tekshiraman.",
     delivery: "Ishga tushirish",
-    deliveryText: "Ma’lumotlar bazasi, autentifikatsiya va loyiha joylashuvi.",
+    deliveryText: "Autentifikatsiya va ma’lumotlar bazasini ulayman, loyihalarni Vercel’da ishga tushiraman.",
   },
   en: {
-    role: "Frontend developer · AI practitioner",
-    headline: ["I bring digital", "ideas to life."],
-    intro: "I’m Behruz G‘ayratov. I build fast, usable websites and apply AI tools to practical development tasks.",
+    role: "Frontend developer",
+    headline: "Behruz G‘ayratov",
+    intro: "I build online stores and web apps, and use AI tools at an intermediate level in my development workflow.",
     work: "Explore projects",
     start: "Start a project",
-    scroll: "Scroll",
     expertise: "What I work with",
-    aboutTitle: "From design to working product.",
-    about: "I build online stores and web applications with equal attention to the interface, responsiveness, and performance.",
-    aiLevel: "Intermediate",
+    aboutTitle: "About me",
+    about: "LUMEN, Velóura, and Zarhal are my e-commerce projects. The work covers storefront catalogs and product pages, customer sign-in, and order flows.",
     frontend: "Frontend",
-    frontendText: "Components and fast interfaces with React, Next.js, and TypeScript.",
+    frontendText: "I build responsive interfaces with React, Next.js, and TypeScript and measure loading performance.",
     ai: "Applied AI",
-    aiText: "Prompt design, code analysis, and independent verification of AI output.",
+    aiText: "I use AI tools at an intermediate level for prompt writing and code analysis, then verify the results.",
     delivery: "Delivery",
-    deliveryText: "Databases, authentication, and deployment.",
+    deliveryText: "I integrate authentication and databases, and deploy projects to Vercel.",
   },
   ru: {
-    role: "Фронтенд-разработчик · Работа с ИИ",
-    headline: ["Воплощаю", "цифровые идеи."],
-    intro: "Я Бехруз Гайратов. Создаю быстрые, удобные сайты и применяю инструменты ИИ в разработке.",
+    role: "Фронтенд-разработчик",
+    headline: "Бехруз Гайратов",
+    intro: "Создаю интернет-магазины и веб-приложения. Использую инструменты ИИ в разработке на среднем уровне.",
     work: "Смотреть проекты",
     start: "Сделать заказ",
-    scroll: "Вниз",
     expertise: "Мои компетенции",
-    aboutTitle: "От дизайна до работающего продукта.",
-    about: "Создаю интернет-магазины и веб-приложения. Уделяю внимание интерфейсу, адаптивности и скорости.",
-    aiLevel: "Средний уровень",
+    aboutTitle: "Обо мне",
+    about: "LUMEN, Velóura и Zarhal — мои проекты в электронной коммерции. В них я работал над каталогами, страницами товаров, входом в аккаунт и оформлением заказов.",
     frontend: "Фронтенд",
-    frontendText: "Компоненты и быстрые интерфейсы на React, Next.js и TypeScript.",
+    frontendText: "Создаю адаптивные интерфейсы на React, Next.js и TypeScript и измеряю скорость загрузки.",
     ai: "Работа с ИИ",
-    aiText: "Написание промптов, анализ кода и самостоятельная проверка результатов ИИ.",
+    aiText: "Владею инструментами ИИ на среднем уровне. Пишу промпты, анализирую код и проверяю результаты.",
     delivery: "Запуск",
-    deliveryText: "Базы данных, аутентификация и деплой.",
+    deliveryText: "Подключаю аутентификацию и базы данных, развёртываю проекты на Vercel.",
   },
 };
-
-const stack = ["React", "Next.js", "TypeScript", "Tailwind CSS", "Supabase"];
 
 export function HomeIntro() {
   const { lang, t } = useLang();
@@ -86,25 +76,24 @@ export function HomeIntro() {
   }, []);
 
   return (
-    <section className="hero wrap" id="home" aria-labelledby="hero-title">
-      <div className="hero-stage">
-        <div className="hero-art" aria-hidden="true">
-          <span className="hero-orbit hero-orbit-one" />
-          <span className="hero-orbit hero-orbit-two" />
+    <section className={`hero wrap ${styles.hero}`} id="home" aria-labelledby="hero-title">
+      <div className={styles.introMark} aria-hidden="true">
+        <span className="brand-mark"><i /><i /><i /><i /></span>
+      </div>
+      <div className={`hero-stage ${styles.stage}`}>
+        <div className={`hero-art ${styles.art}`} aria-hidden="true">
           <div className="hero-image-frame">
             <Image src="/art/prism.webp" fill loading="eager" fetchPriority="high" sizes="(max-width: 760px) 69vw, (max-width: 1000px) 62vw, 690px" alt="" />
           </div>
-          <span className="prism-lens" />
-          <span className="art-cross art-cross-top" />
-          <span className="art-cross art-cross-bottom" />
+          <PrismLens />
         </div>
-        <div className="hero-content">
-          <p className="eyebrow"><span className="eyebrow-line" />{text.role}</p>
-          <h1 id="hero-title">{text.headline[0]} <em>{text.headline[1]}</em></h1>
+        <div className={`hero-content ${styles.content}`}>
+          <p className="eyebrow">{text.role}</p>
+          <h1 id="hero-title" className={styles.title}>{text.headline}</h1>
           <p className="hero-description">{text.intro}</p>
           <div className="hero-actions">
-            <a href="#projects" className="button">{text.work}<LuArrowDownRight aria-hidden="true" /></a>
-            <a href="#order" className="button button-secondary">{text.start}<LuArrowUpRight aria-hidden="true" /></a>
+            <a href="#projects" className="button">{text.work}</a>
+            <a href="#order" className="button button-secondary">{text.start}</a>
           </div>
           <div className="hero-status">
             <span className={`status-dot ${available ? "" : "status-dot-busy"}`} aria-hidden="true" />
@@ -112,47 +101,32 @@ export function HomeIntro() {
           </div>
         </div>
       </div>
-      <div className="hero-tray">
-        <ul aria-label={t("technical_skills")}>
-          {stack.map((tool) => <li key={tool}>{tool}</li>)}
-        </ul>
-        <a className="scroll-cue" href="#projects">{text.scroll}<LuArrowDown aria-hidden="true" /></a>
-      </div>
     </section>
   );
 }
 
-export default function About({ standalone = false }) {
+export default function About() {
   const { lang, t } = useLang();
   const text = copy[lang];
-  const Title = standalone ? "h1" : "h2";
   const cards = [
     { Icon: LuBraces, title: text.frontend, description: text.frontendText },
-    { Icon: LuSparkles, title: text.ai, description: text.aiText, level: text.aiLevel },
+    { Icon: LuSparkles, title: text.ai, description: text.aiText },
     { Icon: LuLayers3, title: text.delivery, description: text.deliveryText },
   ];
 
   return (
-    <section className={`wrap section-space about-section ${standalone ? "about-standalone" : ""}`} id="about" aria-labelledby="about-title">
-      <div className="about-panel surface" data-reveal>
+    <section className="wrap section-space about-section" id="about" aria-labelledby="about-title">
+      <div className="about-panel surface">
         <div className="about-lead">
-          <p className="eyebrow"><span className="eyebrow-line" />{t("about")}</p>
-          <Title className="section-heading" id="about-title">{text.aboutTitle}</Title>
+          <h2 className="section-heading" id="about-title">{text.aboutTitle}</h2>
           <p>{text.about}</p>
-          {standalone ? (
-            <ul className="about-skills">
-              {["ai_1", "ai_2", "ai_3"].map((key) => <li key={key}>{t(key)}</li>)}
-            </ul>
-          ) : (
-            <Link className="text-link" href="/about">{t("read_more")}<LuArrowRight aria-hidden="true" /></Link>
-          )}
-          {siteConfig.cvUrl && <a className="text-link" href={siteConfig.cvUrl} download>{t("cta_cv")}<LuArrowDown aria-hidden="true" /></a>}
+          {siteConfig.cvUrl && <a className="text-link" href={siteConfig.cvUrl} download>{t("cta_cv")}</a>}
         </div>
         <ul className="capability-list" aria-label={text.expertise}>
-          {cards.map(({ Icon, title, description, level }) => (
+          {cards.map(({ Icon, title, description }) => (
             <li key={title}>
               <div className="capability-icon"><Icon aria-hidden="true" /></div>
-              <div><h3>{title}{level && <span>{level}</span>}</h3><p>{description}</p></div>
+              <div><h3>{title}</h3><p>{description}</p></div>
             </li>
           ))}
         </ul>
